@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="public/images/logo-fondo-claro-640x183.webp" alt="FirmaTodo Logo" width="280" />
+  <img src="public/images/logo-fondo-claro-640x183.webp" alt="DocuTodo Logo" width="280" />
 
-  # ✍️ FirmaTodo — Suite PDF y Firma Electrónica PAdES
+  # ✍️ DocuTodo — Suite PDF y Firma Electrónica PAdES
 
   Plataforma web para edición, conversión, optimización y firma electrónica de documentos PDF con certificados PKCS#12 (`.p12` / `.pfx`).
 
