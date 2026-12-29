@@ -1,0 +1,119 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Política de Privacidad · DocuTodo{% endblock %}
+
+{% block body %}
+<main class="legal-page">
+    <div class="section-container">
+        <article class="legal-card">
+            <header class="legal-header">
+                <span class="legal-badge">Privacidad y Protección de Datos</span>
+                <h1>Política de Privacidad de DocuTodo</h1>
+                <p class="legal-updated">Fecha de última actualización: 29 de diciembre de 2026</p>
+            </header>
+
+            <section class="legal-highlight" aria-label="Principio de cero almacenamiento">
+                <h2>Principio de Cero Almacenamiento en el Servidor</h2>
+                <p>
+                    <strong>DocuTodo</strong> garantiza que no almacena, archiva, indexa ni conserva ningún tipo de
+                    información o archivo en sus servidores. Ningún documento PDF, archivo ofimático, imagen, firma
+                    manuscrita, certificado digital (<code>.p12</code> o <code>.pfx</code>), clave privada, contraseña
+                    ni metadato asociado es guardado en bases de datos, sistemas de archivos persistentes ni copias de
+                    seguridad.
+                </p>
+            </section>
+
+            <section class="legal-section">
+                <h2>Fundamento de Nuestra Arquitectura de Cero Almacenamiento</h2>
+                <p>
+                    En <strong>DocuTodo</strong>, la confidencialidad de nuestros usuarios y la integridad de sus
+                    documentos constituyen nuestra máxima prioridad. Precisamente porque la información que gestionan
+                    es de carácter sensible y estratégico, la plataforma ha sido diseñada desde su origen bajo un modelo
+                    de procesamiento sin persistencia en el servidor.
+                </p>
+                <p>
+                    Esta decisión técnica responde a un principio fundamental de responsabilidad y respeto hacia quienes
+                    confían en nuestras herramientas: el mejor mecanismo para proteger un documento frente a accesos no
+                    autorizados, filtraciones o usos indebidos es no almacenarlo en absoluto. Al eliminar cualquier forma
+                    de archivo o retención en nuestros servidores, garantizamos que el control exclusivo sobre cada
+                    documento, firma y certificado digital permanezca en todo momento en manos de su legítimo titular.
+                </p>
+            </section>
+
+            <section class="legal-section">
+                <h2>1. Naturaleza del tratamiento de documentos</h2>
+                <p>
+                    El tratamiento técnico de los archivos proporcionados por el usuario se rige estrictamente por el
+                    principio de minimización y ausencia de persistencia:
+                </p>
+                <ul>
+                    <li>
+                        <strong>Ejecución local en el navegador:</strong> en aquellas funcionalidades que operan
+                        íntegramente del lado del cliente, los documentos son procesados en la memoria del dispositivo
+                        del usuario sin ser transmitidos al servidor.
+                    </li>
+                    <li>
+                        <strong>Tratamiento efímero en servidor:</strong> en las herramientas que requieren motores
+                        técnicos del servidor (tales como conversión de formatos, reconocimiento óptico de caracteres
+                        o firma electrónica PAdES), los archivos recibidos se procesan exclusivamente durante el ciclo de
+                        vida de la petición y todo archivo temporal es eliminado de forma inmediata e irreversible una
+                        vez emitida la respuesta al usuario.
+                    </li>
+                    <li>
+                        <strong>Inexistencia de historial o copias:</strong> al no existir almacenamiento persistente,
+                        una vez descargado el documento resultante o finalizada la sesión, resulta técnicamente imposible
+                        acceder, consultar o recuperar archivos procesados con anterioridad.
+                    </li>
+                </ul>
+            </section>
+
+            <section class="legal-section">
+                <h2>2. Tratamiento de certificados digitales y credenciales</h2>
+                <p>
+                    Los certificados digitales (<code>.p12</code> / <code>.pfx</code>), claves criptográficas y
+                    contraseñas suministradas para la firma electrónica, cifrado o desbloqueo de documentos son
+                    empleados única y exclusivamente en el instante de ejecución de la operación solicitada. DocuTodo
+                    no registra, almacena, cachea ni reutiliza credenciales ni certificados en ningún soporte del
+                    servidor.
+                </p>
+            </section>
+
+            <section class="legal-section">
+                <h2>3. Datos personales, cuentas de usuario y cookies</h2>
+                <ul>
+                    <li>
+                        <strong>Ausencia de registro:</strong> el acceso y uso de DocuTodo no requiere la creación de
+                        cuentas de usuario ni la entrega de datos identificativos tales como nombre, dirección de correo
+                        electrónico o información de facturación.
+                    </li>
+                    <li>
+                        <strong>Ausencia de cookies de rastreo:</strong> la plataforma no utiliza cookies publicitarias,
+                        de perfilado comercial ni sistemas de analítica de terceros. Únicamente se emplean mecanismos
+                        técnicos indispensables para garantizar la integridad y seguridad de las solicitudes (tales como
+                        protección frente a falsificación de peticiones en sitios cruzados, CSRF).
+                    </li>
+                    <li>
+                        <strong>Registros técnicos de red:</strong> la infraestructura de transporte procesa únicamente
+                        los encabezados de red estrictamente necesarios para el enrutamiento HTTPS y la defensa frente a
+                        abusos, sin inspeccionar ni registrar el contenido de los documentos ni sus credenciales.
+                    </li>
+                </ul>
+            </section>
+
+            <section class="legal-section">
+                <h2>4. Confidencialidad y seguridad en tránsito</h2>
+                <p>
+                    Toda comunicación entre el navegador del usuario y la infraestructura de DocuTodo se realiza
+                    mediante protocolos de cifrado en tránsito (HTTPS/TLS), con el fin de preservar la confidencialidad
+                    e integridad de la información durante su transmisión.
+                </p>
+            </section>
+
+            <footer class="legal-footer-nav">
+                <a href="{{ path('app_legal_terms') }}" class="btn-outline-dark">Consultar Términos Legales</a>
+                <a href="{{ path('app_home') }}" class="legal-back-link">Volver al inicio</a>
+            </footer>
+        </article>
+    </div>
+</main>
+{% endblock %}

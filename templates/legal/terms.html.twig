@@ -1,0 +1,102 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Términos Legales · DocuTodo{% endblock %}
+
+{% block body %}
+<main class="legal-page">
+    <div class="section-container">
+        <article class="legal-card">
+            <header class="legal-header">
+                <span class="legal-badge">Aviso Legal y Condiciones de Uso</span>
+                <h1>Términos Legales de DocuTodo</h1>
+                <p class="legal-updated">Fecha de última actualización: 29 de diciembre de 2026</p>
+            </header>
+
+            <section class="legal-highlight" aria-label="Declaración de no almacenamiento">
+                <h2>Cláusula de Ausencia Absoluta de Almacenamiento y Custodia en el Servidor</h2>
+                <p>
+                    <strong>DocuTodo no almacena, conserva ni custodia dato o documento alguno en el servidor.</strong>
+                    La plataforma opera bajo una arquitectura estrictamente efímera y sin persistencia: todos los
+                    archivos, firmas, certificados digitales y documentos resultantes son procesados de manera local o
+                    temporal y descartados inmediatamente al concluir la operación. No existen repositorios, historiales
+                    ni copias de respaldo en el servidor.
+                </p>
+            </section>
+
+            <section class="legal-section">
+                <h2>Fundamento de Nuestra Arquitectura de Cero Almacenamiento</h2>
+                <p>
+                    En <strong>DocuTodo</strong>, la confidencialidad de nuestros usuarios y la integridad de sus
+                    documentos constituyen nuestra máxima prioridad. Precisamente porque la información que gestionan
+                    es de carácter sensible y estratégico, la plataforma ha sido diseñada desde su origen bajo un modelo
+                    de procesamiento sin persistencia en el servidor.
+                </p>
+                <p>
+                    Esta decisión técnica responde a un principio fundamental de responsabilidad y respeto hacia quienes
+                    confían en nuestras herramientas: el mejor mecanismo para proteger un documento frente a accesos no
+                    autorizados, filtraciones o usos indebidos es no almacenarlo en absoluto. Al eliminar cualquier forma
+                    de archivo o retención en nuestros servidores, garantizamos que el control exclusivo sobre cada
+                    documento, firma y certificado digital permanezca en todo momento en manos de su legítimo titular.
+                </p>
+            </section>
+
+            <section class="legal-section">
+                <h2>1. Objeto y aceptación de las condiciones</h2>
+                <p>
+                    Los presentes Términos Legales regulan el acceso y la utilización de las herramientas digitales
+                    ofrecidas por DocuTodo para la edición, conversión, optimización, protección y firma electrónica
+                    de documentos PDF. El uso de la plataforma implica la aceptación plena y sin reservas de estas
+                    disposiciones, así como de la <a href="{{ path('app_legal_privacy') }}">Política de Privacidad</a>.
+                </p>
+            </section>
+
+            <section class="legal-section">
+                <h2>2. Ausencia de custodia y responsabilidad sobre el respaldo</h2>
+                <ul>
+                    <li>
+                        <strong>Inexistencia de servicio de custodia:</strong> al no guardarse nada en el servidor,
+                        DocuTodo no presta servicios de archivo, depósito ni custodia documental.
+                    </li>
+                    <li>
+                        <strong>Deber de conservación del usuario:</strong> corresponde única y exclusivamente al
+                        usuario mantener copias de seguridad de sus documentos originales, resguardar sus certificados
+                        digitales y descargar oportunamente los archivos generados.
+                    </li>
+                    <li>
+                        <strong>Imposibilidad técnica de recuperación:</strong> una vez completada, cancelada o
+                        interrumpida una operación, el servidor no retiene copia ni registro alguno que permita
+                        restaurar el documento.
+                    </li>
+                </ul>
+            </section>
+
+            <section class="legal-section">
+                <h2>3. Obligaciones del usuario y uso lícito</h2>
+                <p>
+                    El usuario manifiesta y garantiza ser titular legítimo o contar con la autorización legal suficiente
+                    sobre los documentos, imágenes y certificados digitales que procese o firme a través de DocuTodo.
+                    Queda estrictamente prohibido utilizar el servicio con fines ilícitos, fraudulentos, lesivos de
+                    derechos de terceros o orientados a comprometer la disponibilidad, seguridad o integridad de la
+                    plataforma.
+                </p>
+            </section>
+
+            <section class="legal-section">
+                <h2>4. Validez jurídica de las firmas y limitación de responsabilidad</h2>
+                <p>
+                    La eficacia y validez jurídica de toda firma electrónica generada mediante la plataforma dependerá
+                    exclusivamente de la normativa vigente en la jurisdicción aplicable y de la validez, vigencia y
+                    nivel de confianza del certificado digital aportado por el usuario. El servicio se ofrece «tal cual»
+                    y «según disponibilidad», sin que el titular del servicio asuma responsabilidad por interrupciones
+                    técnicas ni por la pérdida de archivos que el usuario no haya descargado o respaldado localmente.
+                </p>
+            </section>
+
+            <footer class="legal-footer-nav">
+                <a href="{{ path('app_legal_privacy') }}" class="btn-outline-dark">Consultar Política de Privacidad</a>
+                <a href="{{ path('app_home') }}" class="legal-back-link">Volver al inicio</a>
+            </footer>
+        </article>
+    </div>
+</main>
+{% endblock %}
