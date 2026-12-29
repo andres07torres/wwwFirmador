@@ -14,7 +14,19 @@ final class ToolControllerTest extends WebTestCase
         $client->request('GET', '/');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Suite PDF & Firma Electrónica');
+        self::assertSelectorTextContains('h1', 'Todas las herramientas PDF en un solo lugar');
+        self::assertSelectorCount(1, 'header.top-navbar');
+        self::assertSelectorExists('.ilove-tools-grid');
+        self::assertSelectorExists('footer.site-footer');
+    }
+
+    public function testNavigationPagesLoad(): void
+    {
+        $client = static::createClient();
+        foreach (['/herramientas', '/herramientas?tool=sign'] as $uri) {
+            $client->request('GET', $uri);
+            self::assertResponseIsSuccessful(sprintf('Failed loading %s', $uri));
+        }
     }
 
     public function testMergeRequiresAtLeastTwoFiles(): void

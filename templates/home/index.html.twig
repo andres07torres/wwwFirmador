@@ -1,301 +1,284 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Firmador PDF &amp; Firma Electrónica{% endblock %}
+{% block title %}FirmaTodo · Tu suite PDF y Firma Electrónica{% endblock %}
 
 {% block body %}
-<main class="suite-shell" data-controller="pdf-workspace">
-    <header class="suite-header">
-        <div>
-            <span class="suite-badge">Suite Completa · 28 Herramientas PDF + Firma PAdES</span>
-            <h1>Suite PDF &amp; Firma Electrónica</h1>
-            <p>Organiza, edita, censura, convierte, aplica OCR, compara, escanea y firma documentos PDF con PAdES.</p>
-        </div>
-    </header>
-
-    <nav class="tool-tabs" aria-label="Herramientas PDF">
-        <button type="button" class="tool-tab is-active" data-action="click->pdf-workspace#selectTool" data-tool="merge">Unir PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="split">Dividir PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="reorder">Ordenar PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="rotate">Rotar PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="crop">Recortar PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="compress">Comprimir PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="protect">Proteger PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="unlock">Desbloquear PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="repair">Reparar PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="pdfa">PDF a PDF/A</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="redact">Censurar PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="edit">Editar PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="watermark">Marca de agua</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="pageNumbers">Números de página</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="forms">Formularios PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="officeToPdf">Office → PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="pdfToOffice">PDF → Office</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="htmlToPdf">HTML / URL → PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="pdfToJpg">PDF → JPG</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="imagesToPdf">JPG → PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="scanner">Escáner a PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="ocr">OCR PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="compare">Comparar PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="sign">Firmar PDF (PAdES)</button>
-    </nav>
-
-    <section class="workspace-grid">
-        <div class="panel">
-            <h2 data-pdf-workspace-target="toolTitle">Unir PDF</h2>
-            <p class="panel-desc" data-pdf-workspace-target="toolDescription">Combina dos o más archivos PDF en el orden seleccionado.</p>
-
-            <form data-pdf-workspace-target="form" data-action="submit->pdf-workspace#submit">
-                <div class="field-group" data-pdf-workspace-target="multiFileGroup">
-                    <label for="pdf-files">Archivos PDF (2 o más)</label>
-                    <input id="pdf-files" type="file" name="files[]" accept="application/pdf" multiple>
-                </div>
-
-                <div class="field-group is-hidden" data-pdf-workspace-target="singleFileGroup">
-                    <label for="pdf-file">Archivo PDF</label>
-                    <input id="pdf-file" type="file" name="file" accept="application/pdf" data-action="change->pdf-workspace#previewFile">
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="split">
-                    <label for="split-mode">Modo de división</label>
-                    <select id="split-mode" name="mode">
-                        <option value="range">Extraer rango de páginas (PDF)</option>
-                        <option value="pages">Separar todas las páginas (ZIP)</option>
-                    </select>
-                    <label for="split-range">Rango (ej. 1-3,5)</label>
-                    <input id="split-range" type="text" name="range" value="1">
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="reorder">
-                    <label for="reorder-input">Orden de páginas (arrastra las miniaturas o edita)</label>
-                    <input id="reorder-input" type="text" name="order" placeholder="1,2,3" data-pdf-workspace-target="orderInput">
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="rotate">
-                    <label for="rotate-angle">Ángulo</label>
-                    <select id="rotate-angle" name="angle">
-                        <option value="90">90° horario</option>
-                        <option value="180">180°</option>
-                        <option value="270">270° (90° antihorario)</option>
-                    </select>
-                    <label for="rotate-pages">Páginas (ej. 1-z para todas)</label>
-                    <input id="rotate-pages" type="text" name="pages" value="1-z">
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="crop">
-                    <label for="crop-x">Inicio X (0 - 1)</label>
-                    <input id="crop-x" type="number" name="x" value="0.05" min="0" max="0.95" step="0.05">
-                    <label for="crop-y">Inicio Y (0 - 1)</label>
-                    <input id="crop-y" type="number" name="y" value="0.05" min="0" max="0.95" step="0.05">
-                    <label for="crop-w">Ancho (0 - 1)</label>
-                    <input id="crop-w" type="number" name="width" value="0.9" min="0.05" max="1" step="0.05">
-                    <label for="crop-h">Alto (0 - 1)</label>
-                    <input id="crop-h" type="number" name="height" value="0.9" min="0.05" max="1" step="0.05">
-                    <label for="crop-page">Página (0 = todas)</label>
-                    <input id="crop-page" type="number" name="page" value="0" min="0">
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="compress">
-                    <label for="compress-level">Nivel de compresión</label>
-                    <select id="compress-level" name="level">
-                        <option value="recommended">Recomendada (ebook)</option>
-                        <option value="low">Baja (alta calidad)</option>
-                        <option value="extreme">Extrema (pantalla)</option>
-                    </select>
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="pdfa">
-                    <label for="pdfa-level">Estándar ISO PDF/A</label>
-                    <select id="pdfa-level" name="conformance">
-                        <option value="2b">PDF/A-2b (recomendado)</option>
-                        <option value="1b">PDF/A-1b</option>
-                        <option value="3b">PDF/A-3b</option>
-                    </select>
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="edit">
-                    <p class="hint-text">Usa el editor visual a la derecha para añadir texto o trazos sobre la página seleccionada.</p>
-                    <div class="editor-toolbar">
-                        <button type="button" class="secondary-btn" data-action="click->pdf-workspace#addTextObject">+ Añadir texto</button>
-                        <button type="button" class="secondary-btn" data-action="click->pdf-workspace#toggleDrawMode" data-pdf-workspace-target="drawModeBtn">Trazo libre: OFF</button>
-                        <input type="color" value="#b91c1c" data-pdf-workspace-target="editorColor" title="Color">
-                        <button type="button" class="secondary-btn" data-action="click->pdf-workspace#clearCanvas">Limpiar página</button>
-                    </div>
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="watermark">
-                    <label for="wm-text">Texto de marca de agua</label>
-                    <input id="wm-text" type="text" name="text" value="CONFIDENCIAL">
-                    <label for="wm-logo">O logotipo (PNG/JPG opcional)</label>
-                    <input id="wm-logo" type="file" name="logo" accept="image/png,image/jpeg">
-                    <label for="wm-opacity">Opacidad (0.05 - 1.0)</label>
-                    <input id="wm-opacity" type="number" name="opacity" value="0.25" min="0.05" max="1" step="0.05">
-                    <label for="wm-angle">Rotación (grados)</label>
-                    <input id="wm-angle" type="number" name="angle" value="45">
-                    <label for="wm-position">Posición</label>
-                    <select id="wm-position" name="position">
-                        <option value="center">Centro</option>
-                        <option value="top-left">Superior izquierda</option>
-                        <option value="top-right">Superior derecha</option>
-                        <option value="bottom-left">Inferior izquierda</option>
-                        <option value="bottom-right">Inferior derecha</option>
-                    </select>
-                    <label for="wm-pages">Páginas (all o ej. 1-3,5)</label>
-                    <input id="wm-pages" type="text" name="pages" value="all">
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="pageNumbers">
-                    <label for="pn-format">Formato ({n} y {total})</label>
-                    <input id="pn-format" type="text" name="format" value="Página {n} de {total}">
-                    <label for="pn-position">Posición</label>
-                    <select id="pn-position" name="position">
-                        <option value="bottom-center">Inferior centro</option>
-                        <option value="bottom-right">Inferior derecha</option>
-                        <option value="bottom-left">Inferior izquierda</option>
-                        <option value="top-center">Superior centro</option>
-                        <option value="top-right">Superior derecha</option>
-                        <option value="top-left">Superior izquierda</option>
-                    </select>
-                    <label for="pn-start-page">Desde página</label>
-                    <input id="pn-start-page" type="number" name="start_page" value="1" min="1">
-                    <label for="pn-start-number">Número inicial</label>
-                    <input id="pn-start-number" type="number" name="start_number" value="1" min="1">
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="forms">
-                    <button type="button" class="secondary-btn" data-action="click->pdf-workspace#inspectFormFields">Detectar campos AcroForm</button>
-                    <div class="forms-list" data-pdf-workspace-target="formsList"></div>
-                    <label for="new-fields-json">Nuevos campos JSON (opcional)</label>
-                    <textarea id="new-fields-json" name="new_fields" rows="3" placeholder='[{"page":1,"name":"firma_nombre","type":"text","x":0.1,"y":0.2,"width":0.3,"height":0.05}]'></textarea>
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="protect">
-                    <label for="protect-user-pw">Contraseña de apertura</label>
-                    <input id="protect-user-pw" type="password" name="user_password" autocomplete="new-password">
-                    <label for="protect-owner-pw">Contraseña de propietario (opcional)</label>
-                    <input id="protect-owner-pw" type="password" name="owner_password" autocomplete="new-password">
-                    <label class="checkbox-row">
-                        <input type="checkbox" name="allow_print" value="1" checked>
-                        Permitir impresión
-                    </label>
-                    <label class="checkbox-row">
-                        <input type="checkbox" name="allow_copy" value="1">
-                        Permitir copiar texto/imágenes
-                    </label>
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="unlock">
-                    <label for="unlock-pw">Contraseña actual del PDF</label>
-                    <input id="unlock-pw" type="password" name="password" autocomplete="off">
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="redact">
-                    <p class="hint-text">Dibuja rectángulos negros sobre la página en el panel derecho para censurar de forma irreversible.</p>
-                    <div class="editor-toolbar">
-                        <button type="button" class="secondary-btn" data-action="click->pdf-workspace#addRedactionBox">+ Añadir caja de censura</button>
-                        <button type="button" class="secondary-btn" data-action="click->pdf-workspace#clearCanvas">Limpiar cajas</button>
-                    </div>
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="officeToPdf">
-                    <label for="office-file">Archivo Word, Excel o PowerPoint</label>
-                    <input id="office-file" type="file" name="office_file" accept=".doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp">
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="pdfToOffice">
-                    <label for="office-target">Formato destino</label>
-                    <select id="office-target" name="target">
-                        <option value="docx">Word (.docx)</option>
-                        <option value="xlsx">Excel (.xlsx)</option>
-                        <option value="pptx">PowerPoint (.pptx)</option>
-                    </select>
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="htmlToPdf">
-                    <label for="html-url">URL pública (opcional)</label>
-                    <input id="html-url" type="url" name="url" placeholder="https://ejemplo.com">
-                    <label for="html-code">O código HTML</label>
-                    <textarea id="html-code" name="html" rows="5" placeholder="<h1>Documento HTML</h1>"></textarea>
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="pdfToJpg">
-                    <label for="jpg-dpi">Resolución (DPI)</label>
-                    <input id="jpg-dpi" type="number" name="dpi" value="150" min="72" max="300">
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="imagesToPdf">
-                    <label for="img-files">Imágenes (JPG / PNG)</label>
-                    <input id="img-files" type="file" name="image_files[]" accept="image/jpeg,image/png" multiple>
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="scanner">
-                    <div class="editor-toolbar">
-                        <button type="button" class="secondary-btn" data-action="click->pdf-workspace#startCamera">Iniciar cámara</button>
-                        <button type="button" class="secondary-btn" data-action="click->pdf-workspace#captureScan">Capturar página</button>
-                    </div>
-                    <video class="scanner-video is-hidden" data-pdf-workspace-target="scannerVideo" autoplay playsinline></video>
-                    <p class="hint-text" data-pdf-workspace-target="scanCount">Páginas capturadas: 0</p>
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="ocr">
-                    <label for="ocr-lang">Idioma OCR (Tesseract)</label>
-                    <select id="ocr-lang" name="language">
-                        <option value="spa+eng">Español + Inglés (spa+eng)</option>
-                        <option value="spa">Solo Español (spa)</option>
-                        <option value="eng">Solo Inglés (eng)</option>
-                    </select>
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="compare">
-                    <label for="compare-a">PDF Original (A)</label>
-                    <input id="compare-a" type="file" name="file_a" accept="application/pdf">
-                    <label for="compare-b">PDF Modificado (B)</label>
-                    <input id="compare-b" type="file" name="file_b" accept="application/pdf">
-                </div>
-
-                <div class="field-group is-hidden" data-tool-field="sign">
-                    <label for="cert-file">Certificado (.p12 / .pfx)</label>
-                    <input id="cert-file" type="file" name="certificate" accept=".p12,.pfx">
-                    <label for="cert-pass">Contraseña del certificado</label>
-                    <input id="cert-pass" type="password" name="passphrase" autocomplete="off">
-                    <label for="sign-reason">Motivo</label>
-                    <input id="sign-reason" type="text" name="reason" value="Firma electrónica">
-                    <label for="sign-location">Ubicación</label>
-                    <input id="sign-location" type="text" name="location" placeholder="Ciudad, País">
-                    <label for="sign-tsa">URL TSA (opcional)</label>
-                    <input id="sign-tsa" type="url" name="tsa_url" placeholder="https://tsa.ejemplo.com">
-                    <label class="checkbox-row">
-                        <input type="checkbox" name="visible" value="1">
-                        Incluir firma visible en la primera página
-                    </label>
-                </div>
-
-                <button type="submit" class="primary-btn" data-pdf-workspace-target="submitBtn">Procesar documento</button>
-            </form>
-
-            <p class="status-msg" data-pdf-workspace-target="status"></p>
-            <div class="compare-result is-hidden" data-pdf-workspace-target="compareResult"></div>
+<section class="ilove-home">
+    <div class="section-container">
+        <div class="ilove-home-head">
+            <h1>Todas las herramientas PDF en un solo lugar</h1>
+            <p>Une, divide, comprime, convierte, edita, censura, aplica OCR y firma documentos PDF con PAdES.</p>
         </div>
 
-        <div class="panel">
-            <div class="preview-header">
-                <h2>Vista previa &amp; Editor (PDF.js + Fabric.js)</h2>
-                <div class="page-nav is-hidden" data-pdf-workspace-target="pageNav">
-                    <button type="button" class="secondary-btn" data-action="click->pdf-workspace#prevPage">←</button>
-                    <span data-pdf-workspace-target="pageIndicator">1 / 1</span>
-                    <button type="button" class="secondary-btn" data-action="click->pdf-workspace#nextPage">→</button>
-                </div>
-            </div>
-            <p class="panel-desc">Selecciona un PDF individual para inspeccionar páginas, ordenar miniaturas, editar visualmente o marcar áreas de censura.</p>
+        <div class="ilove-tools-grid">
+            <a href="{{ path('app_tools', {tool: 'merge'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-red" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M8 6h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/>
+                        <path d="M16 6V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/>
+                        <path d="M11 13h4M13 11v4"/>
+                    </svg>
+                </span>
+                <h3>Unir PDF</h3>
+                <p>Une PDFs y ponlos en el orden que prefieras.</p>
+            </a>
 
-            <div class="canvas-stage is-hidden" data-pdf-workspace-target="canvasStage">
-                <canvas data-pdf-workspace-target="pdfCanvas"></canvas>
-                <div class="fabric-layer">
-                    <canvas data-pdf-workspace-target="fabricCanvas"></canvas>
-                </div>
-            </div>
+            <a href="{{ path('app_tools', {tool: 'split'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-red" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>
+                        <path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/>
+                    </svg>
+                </span>
+                <h3>Dividir PDF</h3>
+                <p>Extrae páginas o separa cada página en ZIP.</p>
+            </a>
 
-            <div class="thumbnails-grid" data-pdf-workspace-target="thumbnails"></div>
+            <a href="{{ path('app_tools', {tool: 'compress'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-green" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>
+                    </svg>
+                </span>
+                <h3>Comprimir PDF</h3>
+                <p>Reduce el peso del archivo manteniendo calidad.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'pdfToOffice'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-blue" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <path d="M8 13h8M8 17h5"/>
+                    </svg>
+                </span>
+                <h3>PDF a Office</h3>
+                <p>Convierte PDF a Word, Excel o PowerPoint.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'officeToPdf'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-blue" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <path d="M9 15l2 2 4-4"/>
+                    </svg>
+                </span>
+                <h3>Office a PDF</h3>
+                <p>Convierte documentos Word, Excel y PPT a PDF.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'edit'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-purple" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 20h9"/>
+                        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                    </svg>
+                </span>
+                <h3>Editar PDF</h3>
+                <p>Añade textos, colores y trazos sobre el PDF.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'sign'}) }}" class="ilove-card ilove-card-featured">
+                <span class="ilove-icon ic-red" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 20H4"/>
+                        <path d="M4 16c2.5-3 4.5-3 6 0s3.5 3 6-1l3-6.5a2 2 0 0 0-3.6-1.7L12 13"/>
+                    </svg>
+                </span>
+                <h3>Firmar PDF (PAdES)</h3>
+                <p>Firma con certificado .p12/.pfx y sellado TSA.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'watermark'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-purple" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                    </svg>
+                </span>
+                <h3>Marca de agua</h3>
+                <p>Inserta texto o logotipo en tus páginas.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'rotate'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-orange" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12a9 9 0 1 1-3-6.7L21 8"/>
+                        <path d="M21 3v5h-5"/>
+                    </svg>
+                </span>
+                <h3>Rotar PDF</h3>
+                <p>Gira páginas 90°, 180° o 270° por lotes.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'reorder'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-orange" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+                        <rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
+                    </svg>
+                </span>
+                <h3>Ordenar PDF</h3>
+                <p>Reorganiza páginas arrastrando miniaturas.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'crop'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-orange" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 2v14a2 2 0 0 0 2 2h14"/>
+                        <path d="M18 22V8a2 2 0 0 0-2-2H2"/>
+                    </svg>
+                </span>
+                <h3>Recortar PDF</h3>
+                <p>Ajusta los márgenes visibles de las páginas.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'pageNumbers'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-purple" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/>
+                        <line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/>
+                    </svg>
+                </span>
+                <h3>Números de página</h3>
+                <p>Añade numeración personalizada al documento.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'protect'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-dark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                </span>
+                <h3>Proteger PDF</h3>
+                <p>Cifra con AES-256 y limita impresión o copia.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'unlock'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-dark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 9.9-1"/>
+                    </svg>
+                </span>
+                <h3>Desbloquear PDF</h3>
+                <p>Elimina la contraseña de un PDF protegido.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'redact'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-dark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                        <line x1="1" y1="1" x2="23" y2="23"/>
+                    </svg>
+                </span>
+                <h3>Censurar PDF</h3>
+                <p>Elimina de forma irreversible datos sensibles.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'forms'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-teal" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="5" width="18" height="14" rx="2"/>
+                        <path d="M7 12h4M15 12h2M7 15h10M7 9h6"/>
+                    </svg>
+                </span>
+                <h3>Formularios PDF</h3>
+                <p>Detecta, rellena o crea campos de formulario.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'ocr'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-green" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="7"/>
+                        <path d="m21 21-4.3-4.3M8 11h6"/>
+                    </svg>
+                </span>
+                <h3>OCR PDF</h3>
+                <p>Convierte PDFs escaneados en texto buscable.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'pdfa'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-green" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <path d="m9 12 2 2 4-4"/>
+                    </svg>
+                </span>
+                <h3>PDF a PDF/A</h3>
+                <p>Convierte al estándar ISO de archivo legal.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'repair'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-green" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                    </svg>
+                </span>
+                <h3>Reparar PDF</h3>
+                <p>Recupera páginas de documentos dañados.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'htmlToPdf'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-blue" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+                    </svg>
+                </span>
+                <h3>HTML / URL a PDF</h3>
+                <p>Convierte páginas web o HTML a PDF.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'pdfToJpg'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-orange" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2"/>
+                        <circle cx="8.5" cy="8.5" r="1.5"/>
+                        <path d="m21 15-5-5L5 21"/>
+                    </svg>
+                </span>
+                <h3>PDF a JPG</h3>
+                <p>Exporta cada página del PDF en imágenes JPG.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'imagesToPdf'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-orange" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <circle cx="10" cy="13" r="1.5"/>
+                        <path d="m17 19-3.5-3.5L9 20"/>
+                    </svg>
+                </span>
+                <h3>JPG a PDF</h3>
+                <p>Convierte imágenes JPG o PNG en un PDF.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'scanner'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-teal" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                        <circle cx="12" cy="13" r="4"/>
+                    </svg>
+                </span>
+                <h3>Escáner a PDF</h3>
+                <p>Captura documentos desde tu cámara en PDF.</p>
+            </a>
+
+            <a href="{{ path('app_tools', {tool: 'compare'}) }}" class="ilove-card">
+                <span class="ilove-icon ic-teal" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="4" width="8" height="16" rx="1"/>
+                        <rect x="14" y="4" width="8" height="16" rx="1"/>
+                        <path d="M12 2v20"/>
+                    </svg>
+                </span>
+                <h3>Comparar PDF</h3>
+                <p>Detecta diferencias de texto entre dos PDFs.</p>
+            </a>
         </div>
-    </section>
-</main>
+    </div>
+</section>
 {% endblock %}

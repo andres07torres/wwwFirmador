@@ -1,0 +1,300 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Herramientas PDF · FirmaTodo{% endblock %}
+
+{% block body %}
+<main class="ilove-workspace-shell">
+    <form data-pdf-workspace-target="form" data-action="submit->pdf-workspace#submit" class="ilove-main-form">
+        <section class="ilove-initial-stage" data-pdf-workspace-target="initialStage">
+            <div class="ilove-tool-header">
+                <h1 data-pdf-workspace-target="toolTitle">Unir PDF</h1>
+                <p data-pdf-workspace-target="toolDescription">Combina dos o más archivos PDF en el orden seleccionado.</p>
+            </div>
+
+            <div class="ilove-dropzone" data-pdf-workspace-target="dropzone"
+                 data-action="dragover->pdf-workspace#onDragOver dragleave->pdf-workspace#onDragLeave drop->pdf-workspace#onDrop">
+
+                <div data-pdf-workspace-target="multiFileGroup">
+                    <label for="pdf-files" class="ilove-select-btn">Seleccionar archivos PDF</label>
+                    <input id="pdf-files" class="sr-only-input" type="file" name="files[]" accept="application/pdf" multiple data-action="change->pdf-workspace#onFileSelected">
+                </div>
+
+                <div class="is-hidden" data-pdf-workspace-target="singleFileGroup">
+                    <label for="pdf-file" class="ilove-select-btn">Seleccionar archivo PDF</label>
+                    <input id="pdf-file" class="sr-only-input" type="file" name="file" accept="application/pdf" data-action="change->pdf-workspace#previewFile">
+                </div>
+
+                <p class="drop-hint" data-pdf-workspace-target="fileLabel">o arrastra y suelta el PDF aquí</p>
+            </div>
+        </section>
+
+        <section class="ilove-active-stage is-hidden" data-pdf-workspace-target="activeStage">
+            <div class="ilove-canvas-area">
+                <div class="ilove-fab-wrap is-hidden" data-pdf-workspace-target="addMoreWrap">
+                    <label for="pdf-files-add" class="ilove-add-fab" title="Añadir más archivos">
+                        <span class="ilove-fab-badge" data-pdf-workspace-target="fileCountBadge">0</span>
+                        +
+                    </label>
+                    <input id="pdf-files-add" class="sr-only-input" type="file" accept="application/pdf" multiple data-action="change->pdf-workspace#appendMergeFiles">
+                </div>
+
+                <div class="ilove-stage-topbar is-hidden" data-pdf-workspace-target="pageNav">
+                    <button type="button" class="secondary-btn" data-action="click->pdf-workspace#prevPage">←</button>
+                    <span data-pdf-workspace-target="pageIndicator">1 / 1</span>
+                    <button type="button" class="secondary-btn" data-action="click->pdf-workspace#nextPage">→</button>
+                </div>
+
+                <div class="canvas-stage is-hidden" data-pdf-workspace-target="canvasStage">
+                    <canvas data-pdf-workspace-target="pdfCanvas"></canvas>
+                    <div class="fabric-layer">
+                        <canvas data-pdf-workspace-target="fabricCanvas"></canvas>
+                    </div>
+                </div>
+
+                <div class="thumbnails-grid ilove-thumbs-center" data-pdf-workspace-target="thumbnails"></div>
+            </div>
+
+            <aside class="ilove-sidebar">
+                <div class="ilove-sidebar-head">
+                    <h2 data-pdf-workspace-target="sidebarTitle">Unir PDF</h2>
+                </div>
+
+                <div class="ilove-sidebar-body">
+                    <div class="ilove-info-box is-hidden" data-tool-field="merge" data-pdf-workspace-target="mergeHint">
+                        <span class="ilove-info-icon" aria-hidden="true">i</span>
+                        <span>Por favor, selecciona más archivos PDF haciendo click en 'Seleccionar archivos PDF'. Selecciona múltiples archivos manteniendo pulsado 'Ctrl'</span>
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="split">
+                        <label for="split-mode">Modo de división</label>
+                        <select id="split-mode" name="mode">
+                            <option value="range">Extraer rango de páginas (PDF)</option>
+                            <option value="pages">Separar todas las páginas (ZIP)</option>
+                        </select>
+                        <label for="split-range">Rango (ej. 1-3,5)</label>
+                        <input id="split-range" type="text" name="range" value="1">
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="reorder">
+                        <label for="reorder-input">Orden de páginas (arrastra las miniaturas o edita)</label>
+                        <input id="reorder-input" type="text" name="order" placeholder="1,2,3" data-pdf-workspace-target="orderInput">
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="rotate">
+                        <label for="rotate-angle">Ángulo</label>
+                        <select id="rotate-angle" name="angle">
+                            <option value="90">90° horario</option>
+                            <option value="180">180°</option>
+                            <option value="270">270° (90° antihorario)</option>
+                        </select>
+                        <label for="rotate-pages">Páginas (ej. 1-z para todas)</label>
+                        <input id="rotate-pages" type="text" name="pages" value="1-z">
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="crop">
+                        <label for="crop-x">Inicio X (0 - 1)</label>
+                        <input id="crop-x" type="number" name="x" value="0.05" min="0" max="0.95" step="0.05">
+                        <label for="crop-y">Inicio Y (0 - 1)</label>
+                        <input id="crop-y" type="number" name="y" value="0.05" min="0" max="0.95" step="0.05">
+                        <label for="crop-w">Ancho (0 - 1)</label>
+                        <input id="crop-w" type="number" name="width" value="0.9" min="0.05" max="1" step="0.05">
+                        <label for="crop-h">Alto (0 - 1)</label>
+                        <input id="crop-h" type="number" name="height" value="0.9" min="0.05" max="1" step="0.05">
+                        <label for="crop-page">Página (0 = todas)</label>
+                        <input id="crop-page" type="number" name="page" value="0" min="0">
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="compress">
+                        <label for="compress-level">Nivel de compresión</label>
+                        <select id="compress-level" name="level">
+                            <option value="recommended">Recomendada (equilibrio calidad/peso)</option>
+                            <option value="low">Baja (alta calidad)</option>
+                            <option value="extreme">Extrema (máxima compresión)</option>
+                        </select>
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="pdfa">
+                        <label for="pdfa-level">Estándar ISO PDF/A</label>
+                        <select id="pdfa-level" name="conformance">
+                            <option value="2b">PDF/A-2b (recomendado)</option>
+                            <option value="1b">PDF/A-1b</option>
+                            <option value="3b">PDF/A-3b</option>
+                        </select>
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="edit">
+                        <div class="editor-toolbar">
+                            <button type="button" class="secondary-btn" data-action="click->pdf-workspace#addTextObject">+ Añadir texto</button>
+                            <button type="button" class="secondary-btn" data-action="click->pdf-workspace#toggleDrawMode" data-pdf-workspace-target="drawModeBtn">Trazo libre: OFF</button>
+                            <input type="color" value="#2f6bff" data-pdf-workspace-target="editorColor" title="Color">
+                            <button type="button" class="secondary-btn" data-action="click->pdf-workspace#clearCanvas">Limpiar página</button>
+                        </div>
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="watermark">
+                        <label for="wm-text">Texto de marca de agua</label>
+                        <input id="wm-text" type="text" name="text" value="CONFIDENCIAL">
+                        <label for="wm-logo">O logotipo (PNG/JPG opcional)</label>
+                        <input id="wm-logo" type="file" name="logo" accept="image/png,image/jpeg">
+                        <label for="wm-opacity">Opacidad (0.05 - 1.0)</label>
+                        <input id="wm-opacity" type="number" name="opacity" value="0.25" min="0.05" max="1" step="0.05">
+                        <label for="wm-angle">Rotación (grados)</label>
+                        <input id="wm-angle" type="number" name="angle" value="45">
+                        <label for="wm-position">Posición</label>
+                        <select id="wm-position" name="position">
+                            <option value="center">Centro</option>
+                            <option value="top-left">Superior izquierda</option>
+                            <option value="top-right">Superior derecha</option>
+                            <option value="bottom-left">Inferior izquierda</option>
+                            <option value="bottom-right">Inferior derecha</option>
+                        </select>
+                        <label for="wm-pages">Páginas (all o ej. 1-3,5)</label>
+                        <input id="wm-pages" type="text" name="pages" value="all">
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="pageNumbers">
+                        <label for="pn-format">Formato ({n} y {total})</label>
+                        <input id="pn-format" type="text" name="format" value="Página {n} de {total}">
+                        <label for="pn-position">Posición</label>
+                        <select id="pn-position" name="position">
+                            <option value="bottom-center">Inferior centro</option>
+                            <option value="bottom-right">Inferior derecha</option>
+                            <option value="bottom-left">Inferior izquierda</option>
+                            <option value="top-center">Superior centro</option>
+                            <option value="top-right">Superior derecha</option>
+                            <option value="top-left">Superior izquierda</option>
+                        </select>
+                        <label for="pn-start-page">Desde página</label>
+                        <input id="pn-start-page" type="number" name="start_page" value="1" min="1">
+                        <label for="pn-start-number">Número inicial</label>
+                        <input id="pn-start-number" type="number" name="start_number" value="1" min="1">
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="forms">
+                        <button type="button" class="secondary-btn" data-action="click->pdf-workspace#inspectFormFields">Detectar campos de formulario</button>
+                        <div class="forms-list" data-pdf-workspace-target="formsList"></div>
+                        <label for="new-fields-json">Nuevos campos JSON (opcional)</label>
+                        <textarea id="new-fields-json" name="new_fields" rows="3" placeholder='[{"page":1,"name":"firma_nombre","type":"text","x":0.1,"y":0.2,"width":0.3,"height":0.05}]'></textarea>
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="protect">
+                        <label for="protect-user-pw">Contraseña de apertura</label>
+                        <input id="protect-user-pw" type="password" name="user_password" autocomplete="new-password">
+                        <label for="protect-owner-pw">Contraseña de propietario (opcional)</label>
+                        <input id="protect-owner-pw" type="password" name="owner_password" autocomplete="new-password">
+                        <label class="checkbox-row">
+                            <input type="checkbox" name="allow_print" value="1" checked>
+                            Permitir impresión
+                        </label>
+                        <label class="checkbox-row">
+                            <input type="checkbox" name="allow_copy" value="1">
+                            Permitir copiar texto/imágenes
+                        </label>
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="unlock">
+                        <label for="unlock-pw">Contraseña actual del PDF</label>
+                        <input id="unlock-pw" type="password" name="password" autocomplete="off">
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="redact">
+                        <div class="editor-toolbar">
+                            <button type="button" class="secondary-btn" data-action="click->pdf-workspace#addRedactionBox">+ Añadir caja de censura</button>
+                            <button type="button" class="secondary-btn" data-action="click->pdf-workspace#clearCanvas">Limpiar cajas</button>
+                        </div>
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="officeToPdf">
+                        <label for="office-file">Archivo Word, Excel o PowerPoint</label>
+                        <input id="office-file" type="file" name="office_file" accept=".doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp">
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="pdfToOffice">
+                        <label for="office-target">Formato destino</label>
+                        <select id="office-target" name="target">
+                            <option value="docx">Word (.docx)</option>
+                            <option value="xlsx">Excel (.xlsx)</option>
+                            <option value="pptx">PowerPoint (.pptx)</option>
+                        </select>
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="htmlToPdf">
+                        <label for="html-url">URL pública (opcional)</label>
+                        <input id="html-url" type="url" name="url" placeholder="https://ejemplo.com">
+                        <label for="html-code">O código HTML</label>
+                        <textarea id="html-code" name="html" rows="5" placeholder="<h1>Documento HTML</h1>"></textarea>
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="pdfToJpg">
+                        <label for="jpg-dpi">Resolución (DPI)</label>
+                        <input id="jpg-dpi" type="number" name="dpi" value="150" min="72" max="300">
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="imagesToPdf">
+                        <label for="img-files">Imágenes (JPG / PNG)</label>
+                        <input id="img-files" type="file" name="image_files[]" accept="image/jpeg,image/png" multiple>
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="scanner">
+                        <div class="editor-toolbar">
+                            <button type="button" class="secondary-btn" data-action="click->pdf-workspace#startCamera">Iniciar cámara</button>
+                            <button type="button" class="secondary-btn" data-action="click->pdf-workspace#captureScan">Capturar página</button>
+                        </div>
+                        <video class="scanner-video is-hidden" data-pdf-workspace-target="scannerVideo" autoplay playsinline></video>
+                        <p class="hint-text" data-pdf-workspace-target="scanCount">Páginas capturadas: 0</p>
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="ocr">
+                        <label for="ocr-lang">Idioma OCR</label>
+                        <select id="ocr-lang" name="language">
+                            <option value="spa+eng">Español + Inglés (spa+eng)</option>
+                            <option value="spa">Solo Español (spa)</option>
+                            <option value="eng">Solo Inglés (eng)</option>
+                        </select>
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="compare">
+                        <label for="compare-a">PDF Original (A)</label>
+                        <input id="compare-a" type="file" name="file_a" accept="application/pdf">
+                        <label for="compare-b">PDF Modificado (B)</label>
+                        <input id="compare-b" type="file" name="file_b" accept="application/pdf">
+                    </div>
+
+                    <div class="field-group is-hidden" data-tool-field="sign">
+                        <label for="cert-file">Certificado (.p12 / .pfx)</label>
+                        <input id="cert-file" type="file" name="certificate" accept=".p12,.pfx">
+                        <label for="cert-pass">Contraseña del certificado</label>
+                        <input id="cert-pass" type="password" name="passphrase" autocomplete="off">
+                        <label for="sign-reason">Motivo</label>
+                        <input id="sign-reason" type="text" name="reason" value="Firma electrónica">
+                        <label for="sign-location">Ubicación</label>
+                        <input id="sign-location" type="text" name="location" placeholder="Ciudad, País">
+                        <label for="sign-tsa">URL TSA (opcional)</label>
+                        <input id="sign-tsa" type="url" name="tsa_url" placeholder="https://tsa.ejemplo.com">
+                        <label class="checkbox-row">
+                            <input type="checkbox" name="visible" value="1">
+                            Incluir firma visible en la primera página
+                        </label>
+                    </div>
+
+                    <p class="status-msg" data-pdf-workspace-target="status"></p>
+                    <div class="compare-result is-hidden" data-pdf-workspace-target="compareResult"></div>
+                </div>
+
+                <div class="ilove-sidebar-foot">
+                    <button type="submit" class="ilove-action-btn" data-pdf-workspace-target="submitBtn">
+                        <span data-pdf-workspace-target="submitLabel">Unir PDF</span> →
+                    </button>
+                </div>
+            </aside>
+        </section>
+    </form>
+
+    <div class="ilove-zoom-modal is-hidden" data-pdf-workspace-target="zoomModal" data-action="click->pdf-workspace#closeZoom">
+        <div class="ilove-zoom-dialog" onclick="event.stopPropagation()">
+            <button type="button" class="ilove-zoom-close" aria-label="Cerrar" data-action="click->pdf-workspace#closeZoom">✕</button>
+            <canvas data-pdf-workspace-target="zoomCanvas"></canvas>
+        </div>
+    </div>
+</main>
+{% endblock %}

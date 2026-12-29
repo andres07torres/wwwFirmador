@@ -1,0 +1,152 @@
+{% set current_route = app.request ? app.request.attributes.get('_route') : '' %}
+<header class="top-navbar">
+    <div class="navbar-inner">
+        <a href="{{ path('app_home') }}" class="brand-link">
+            <img src="{{ asset('images/logo-fondo-claro-640x183.webp') }}" alt="FirmaTodo" class="brand-logo">
+        </a>
+
+        <button type="button" class="nav-hamburger" aria-label="Abrir navegación" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+
+        <nav class="navbar-links" id="mobileNav" aria-label="Navegación principal">
+            <a href="{{ path('app_tools', {tool: 'merge'}) }}">UNIR PDF</a>
+            <a href="{{ path('app_tools', {tool: 'split'}) }}">DIVIDIR PDF</a>
+            <a href="{{ path('app_tools', {tool: 'compress'}) }}">COMPRIMIR PDF</a>
+
+            <div class="nav-dropdown">
+                <button type="button" class="nav-drop-btn">CONVERTIR PDF ▾</button>
+                <div class="nav-drop-menu">
+                    <a href="{{ path('app_tools', {tool: 'officeToPdf'}) }}">Office a PDF</a>
+                    <a href="{{ path('app_tools', {tool: 'pdfToOffice'}) }}">PDF a Office</a>
+                    <a href="{{ path('app_tools', {tool: 'htmlToPdf'}) }}">HTML / URL a PDF</a>
+                    <a href="{{ path('app_tools', {tool: 'pdfToJpg'}) }}">PDF a JPG</a>
+                    <a href="{{ path('app_tools', {tool: 'imagesToPdf'}) }}">JPG a PDF</a>
+                    <a href="{{ path('app_tools', {tool: 'pdfa'}) }}">PDF a PDF/A</a>
+                </div>
+            </div>
+
+            <div class="nav-dropdown">
+                <button type="button" class="nav-drop-btn">TODAS LAS HERRAMIENTAS PDF ▾</button>
+                <div class="nav-drop-menu nav-mega-menu">
+                    <div>
+                        <span class="mega-title">Organizar</span>
+                        <a href="{{ path('app_tools', {tool: 'merge'}) }}">Unir PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'split'}) }}">Dividir PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'reorder'}) }}">Ordenar PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'rotate'}) }}">Rotar PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'crop'}) }}">Recortar PDF</a>
+                    </div>
+                    <div>
+                        <span class="mega-title">Optimizar y Seguridad</span>
+                        <a href="{{ path('app_tools', {tool: 'compress'}) }}">Comprimir PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'protect'}) }}">Proteger PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'unlock'}) }}">Desbloquear PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'repair'}) }}">Reparar PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'redact'}) }}">Censurar PDF</a>
+                    </div>
+                    <div>
+                        <span class="mega-title">Editar y Avanzado</span>
+                        <a href="{{ path('app_tools', {tool: 'edit'}) }}">Editar PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'watermark'}) }}">Marca de agua</a>
+                        <a href="{{ path('app_tools', {tool: 'pageNumbers'}) }}">Números de página</a>
+                        <a href="{{ path('app_tools', {tool: 'forms'}) }}">Formularios PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'ocr'}) }}">OCR PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'compare'}) }}">Comparar PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'scanner'}) }}">Escáner a PDF</a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="navbar-actions">
+            <div class="apps-launcher">
+                <button type="button" class="apps-grid-btn" aria-label="Todas las herramientas" title="Todas las herramientas">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <circle cx="4" cy="4" r="1.7"/><circle cx="10" cy="4" r="1.7"/><circle cx="16" cy="4" r="1.7"/>
+                        <circle cx="4" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="16" cy="10" r="1.7"/>
+                        <circle cx="4" cy="16" r="1.7"/><circle cx="10" cy="16" r="1.7"/><circle cx="16" cy="16" r="1.7"/>
+                    </svg>
+                </button>
+                <div class="apps-grid-menu" data-pdf-workspace-target="appsMenu">
+                    <div>
+                        <span class="mega-title">Organizar</span>
+                        <a href="{{ path('app_tools', {tool: 'merge'}) }}">Unir PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'split'}) }}">Dividir PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'reorder'}) }}">Ordenar PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'rotate'}) }}">Rotar PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'crop'}) }}">Recortar PDF</a>
+                    </div>
+                    <div>
+                        <span class="mega-title">Seguridad y Optimizar</span>
+                        <a href="{{ path('app_tools', {tool: 'compress'}) }}">Comprimir PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'protect'}) }}">Proteger PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'unlock'}) }}">Desbloquear PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'repair'}) }}">Reparar PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'redact'}) }}">Censurar PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'pdfa'}) }}">PDF a PDF/A</a>
+                    </div>
+                    <div>
+                        <span class="mega-title">Editar y Convertir</span>
+                        <a href="{{ path('app_tools', {tool: 'edit'}) }}">Editar PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'watermark'}) }}">Marca de agua</a>
+                        <a href="{{ path('app_tools', {tool: 'pageNumbers'}) }}">Números de página</a>
+                        <a href="{{ path('app_tools', {tool: 'forms'}) }}">Formularios PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'officeToPdf'}) }}">Office a PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'pdfToOffice'}) }}">PDF a Office</a>
+                    </div>
+                    <div>
+                        <span class="mega-title">Web, Imagen y Firma</span>
+                        <a href="{{ path('app_tools', {tool: 'htmlToPdf'}) }}">HTML / URL a PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'pdfToJpg'}) }}">PDF a JPG</a>
+                        <a href="{{ path('app_tools', {tool: 'imagesToPdf'}) }}">JPG a PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'scanner'}) }}">Escáner a PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'ocr'}) }}">OCR PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'compare'}) }}">Comparar PDF</a>
+                        <a href="{{ path('app_tools', {tool: 'sign'}) }}">Firmar PDF (PAdES)</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+<script>
+if (!window.__firmadorNavbarBound) {
+    window.__firmadorNavbarBound = true;
+    document.addEventListener('click', function (event) {
+        const hamburger = event.target.closest('.nav-hamburger');
+        if (hamburger) {
+            const nav = document.getElementById('mobileNav');
+            if (nav) {
+                const open = nav.classList.toggle('is-open');
+                hamburger.setAttribute('aria-expanded', open ? 'true' : 'false');
+            }
+            return;
+        }
+
+        const dropBtn = event.target.closest('.nav-drop-btn');
+        if (dropBtn) {
+            const dropdown = dropBtn.closest('.nav-dropdown');
+            if (dropdown) {
+                dropdown.classList.toggle('is-open');
+            }
+            return;
+        }
+
+        const appsBtn = event.target.closest('.apps-grid-btn');
+        if (appsBtn) {
+            const menu = appsBtn.parentElement?.querySelector('.apps-grid-menu');
+            if (menu) {
+                menu.classList.toggle('is-open');
+            }
+            return;
+        }
+
+        if (!event.target.closest('.apps-launcher')) {
+            document.querySelectorAll('.apps-grid-menu.is-open').forEach(function (el) {
+                el.classList.remove('is-open');
+            });
+        }
+    });
+}
+</script>

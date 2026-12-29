@@ -4,8 +4,14 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{% block title %}Welcome!{% endblock %}</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text><text y=%221.3em%22 x=%220.2em%22 font-size=%2276%22 fill=%22%23fff%22>sf</text></svg>">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+        <link rel="icon" type="image/svg+xml" href="{{ asset('images/icono.svg') }}">
+        <link rel="icon" type="image/webp" sizes="32x32" href="{{ asset('images/icono-32x32.webp') }}">
+        <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/icono-180x180.webp') }}">
         {% block stylesheets %}
+            <link rel="stylesheet" href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}">
             {{ vite_entry_link_tags('app') }}
         {% endblock %}
 
@@ -21,6 +27,13 @@
         {% endif %}
     </head>
     <body>
-        {% block body %}{% endblock %}
+        <div class="app-layout" data-controller="pdf-workspace" data-pdf-workspace-initial-tool-value="{{ selectedTool|default('merge') }}">
+            {% include 'partials/navbar.html.twig' %}
+            {% block body %}{% endblock %}
+            {% include 'partials/footer.html.twig' %}
+            <button type="button" class="back-to-top is-hidden" aria-label="Volver arriba" data-pdf-workspace-target="backToTop" data-action="click->pdf-workspace#scrollToTop">
+                ↑
+            </button>
+        </div>
     </body>
 </html>

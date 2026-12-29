@@ -53,4 +53,42 @@ final class CliPdfProcessorTest extends TestCase
             @unlink($tmpFile);
         }
     }
+
+    public function testMergeSplitReorderAndRotateWork(): void
+    {
+        $pdfA = tempnam(sys_get_temp_dir(), 'pdf_a_').'.pdf';
+        $pdfB = tempnam(sys_get_temp_dir(), 'pdf_b_').'.pdf';
+        $merged = tempnam(sys_get_temp_dir(), 'pdf_m_').'.pdf';
+        $split = tempnam(sys_get_temp_dir(), 'pdf_s_').'.pdf';
+        $reordered = tempnam(sys_get_temp_dir(), 'pdf_o_').'.pdf';
+        $rotated = tempnam(sys_get_temp_dir(), 'pdf_r_').'.pdf';
+
+        foreach ([$pdfA => 'Page A', $pdfB => 'Page B'] as $path => $text) {
+            $fpdf = new \FPDF();
+            $fpdf->AddPage();
+            $fpdf->SetFont('Helvetica', '', 12);
+            $fpdf->Text(20, 20, $text);
+            $fpdf->Output('F', $path);
+        }
+
+        try {
+            $processor = new CliPdfProcessor();
+            $processor->merge([$pdfA, $pdfB], $merged);
+            self::assertFileExists($merged);
+            self::assertStringStartsWith('%PDF-', (string) file_get_contents($merged));
+
+            $processor->splitByRange($merged, '1', $split);
+            self::assertFileExists($split);
+
+            $processor->reorder($merged, [2, 1], $reordered);
+            self::assertFileExists($reordered);
+
+            $processor->rotate($merged, 90, '1-z', $rotated);
+            self::assertFileExists($rotated);
+        } finally {
+            foreach ([$pdfA, $pdfB, $merged, $split, $reordered, $rotated] as $tmp) {
+                @unlink($tmp);
+            }
+        }
+    }
 }

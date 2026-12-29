@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Pdf;
 
+use setasign\Fpdi\Fpdi;
 use Symfony\Component\Process\Exception\ProcessFailedException;
 use Symfony\Component\Process\Process;
 
@@ -19,6 +20,9 @@ final class CliPdfProcessor
     ];
 
     private const array ALLOWED_ANGLES = [90, 180, 270];
+
+    /** @var array<string, bool> */
+    private array $binaryAvailability = [];
 
     public function assertValidPdf(string $path): void
     {
@@ -38,9 +42,18 @@ final class CliPdfProcessor
      */
     public function merge(array $inputPaths, string $outputPath): void
     {
-        $args = ['qpdf', '--empty', '--pages'];
         foreach ($inputPaths as $path) {
             $this->assertValidPdf($path);
+        }
+
+        if (!$this->hasBinary('qpdf')) {
+            $this->fpdiMerge($inputPaths, $outputPath);
+
+            return;
+        }
+
+        $args = ['qpdf', '--empty', '--pages'];
+        foreach ($inputPaths as $path) {
             $args[] = $path;
         }
         $args[] = '--';
@@ -56,12 +69,25 @@ final class CliPdfProcessor
             throw new \InvalidArgumentException('Invalid page range format.');
         }
 
+        if (!$this->hasBinary('qpdf')) {
+            $this->fpdiSelectPages($inputPath, $pageRange, $outputPath);
+
+            return;
+        }
+
         $this->run(['qpdf', $inputPath, '--pages', '.', $pageRange, '--', $outputPath]);
     }
 
     public function splitAllPages(string $inputPath, string $outputPattern): void
     {
         $this->assertValidPdf($inputPath);
+
+        if (!$this->hasBinary('qpdf')) {
+            $this->fpdiSplitAll($inputPath, $outputPattern);
+
+            return;
+        }
+
         $this->run(['qpdf', '--split-pages', $inputPath, $outputPattern]);
     }
 
@@ -82,6 +108,12 @@ final class CliPdfProcessor
             $pageOrder,
         );
 
+        if (!$this->hasBinary('qpdf')) {
+            $this->fpdiSelectPages($inputPath, implode(',', $pages), $outputPath);
+
+            return;
+        }
+
         $this->run(['qpdf', $inputPath, '--pages', '.', implode(',', $pages), '--', $outputPath]);
     }
 
@@ -93,6 +125,12 @@ final class CliPdfProcessor
         }
         if (!preg_match('/^[0-9,\-z]+$/', $pages)) {
             throw new \InvalidArgumentException('Invalid page selection for rotation.');
+        }
+
+        if (!$this->hasBinary('qpdf')) {
+            $this->fpdiRotate($inputPath, $angle, $pages, $outputPath);
+
+            return;
         }
 
         $this->run([
@@ -246,5 +284,124 @@ final class CliPdfProcessor
         if (!$process->isSuccessful()) {
             throw new ProcessFailedException($process);
         }
+    }
+
+    private function hasBinary(string $binary): bool
+    {
+        if (isset($this->binaryAvailability[$binary])) {
+            return $this->binaryAvailability[$binary];
+        }
+
+        $finder = '\\' === \DIRECTORY_SEPARATOR ? ['where', $binary] : ['which', $binary];
+        $process = new Process($finder);
+        $process->setTimeout(5);
+        $process->run();
+
+        return $this->binaryAvailability[$binary] = $process->isSuccessful();
+    }
+
+    /**
+     * @param non-empty-list<string> $inputPaths
+     */
+    private function fpdiMerge(array $inputPaths, string $outputPath): void
+    {
+        $pdf = $this->createFpdi();
+        foreach ($inputPaths as $path) {
+            $count = $pdf->setSourceFile($path);
+            for ($pageNo = 1; $pageNo <= $count; ++$pageNo) {
+                $tplId = $pdf->importPage($pageNo);
+                $size = $pdf->getTemplateSize($tplId);
+                $pdf->AddPage($size['orientation'], [$size['width'], $size['height']]);
+                $pdf->useTemplate($tplId, 0, 0, $size['width'], $size['height']);
+            }
+        }
+        $pdf->Output('F', $outputPath);
+    }
+
+    private function fpdiSelectPages(string $inputPath, string $pageRange, string $outputPath): void
+    {
+        $pdf = $this->createFpdi();
+        $total = $pdf->setSourceFile($inputPath);
+        $selected = $this->expandPageRange($pageRange, $total);
+
+        foreach ($selected as $pageNo) {
+            $tplId = $pdf->importPage($pageNo);
+            $size = $pdf->getTemplateSize($tplId);
+            $pdf->AddPage($size['orientation'], [$size['width'], $size['height']]);
+            $pdf->useTemplate($tplId, 0, 0, $size['width'], $size['height']);
+        }
+        $pdf->Output('F', $outputPath);
+    }
+
+    private function fpdiSplitAll(string $inputPath, string $outputPattern): void
+    {
+        $probe = $this->createFpdi();
+        $total = $probe->setSourceFile($inputPath);
+
+        for ($pageNo = 1; $pageNo <= $total; ++$pageNo) {
+            $single = $this->createFpdi();
+            $single->setSourceFile($inputPath);
+            $tplId = $single->importPage($pageNo);
+            $size = $single->getTemplateSize($tplId);
+            $single->AddPage($size['orientation'], [$size['width'], $size['height']]);
+            $single->useTemplate($tplId, 0, 0, $size['width'], $size['height']);
+            $single->Output('F', str_replace('%d', (string) $pageNo, $outputPattern));
+        }
+    }
+
+    private function fpdiRotate(string $inputPath, int $angle, string $pageRange, string $outputPath): void
+    {
+        $pdf = $this->createFpdi();
+        $total = $pdf->setSourceFile($inputPath);
+        $targets = $this->expandPageRange($pageRange, $total);
+
+        for ($pageNo = 1; $pageNo <= $total; ++$pageNo) {
+            $tplId = $pdf->importPage($pageNo);
+            $size = $pdf->getTemplateSize($tplId);
+            $rot = in_array($pageNo, $targets, true) ? $angle : 0;
+            $pdf->AddPage($size['orientation'], [$size['width'], $size['height']], $rot);
+            $pdf->useTemplate($tplId, 0, 0, $size['width'], $size['height']);
+        }
+        $pdf->Output('F', $outputPath);
+    }
+
+    private function createFpdi(): Fpdi
+    {
+        $pdf = new Fpdi();
+        $pdf->SetAutoPageBreak(false);
+        $pdf->SetMargins(0, 0, 0);
+
+        return $pdf;
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function expandPageRange(string $range, int $totalPages): array
+    {
+        $result = [];
+        foreach (explode(',', $range) as $part) {
+            $part = trim(str_replace('z', (string) $totalPages, $part));
+            if (preg_match('/^(\d+)-(\d+)$/', $part, $m)) {
+                $start = max(1, (int) $m[1]);
+                $end = min($totalPages, (int) $m[2]);
+                if ($start <= $end) {
+                    for ($i = $start; $i <= $end; ++$i) {
+                        $result[] = $i;
+                    }
+                }
+            } elseif (ctype_digit($part)) {
+                $num = (int) $part;
+                if ($num >= 1 && $num <= $totalPages) {
+                    $result[] = $num;
+                }
+            }
+        }
+
+        if ([] === $result) {
+            throw new \InvalidArgumentException('No valid pages matched the given range.');
+        }
+
+        return $result;
     }
 }

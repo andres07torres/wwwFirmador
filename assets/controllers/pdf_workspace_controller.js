@@ -12,7 +12,7 @@ const TOOL_CONFIG = {
     reorder: { title: 'Ordenar PDF', description: 'Arrastra las miniaturas en la vista previa para definir el nuevo orden.', endpoint: '/api/pdf/reorder', fileMode: 'single', outputName: 'ordenado.pdf' },
     rotate: { title: 'Rotar PDF', description: 'Rota páginas específicas o el documento completo.', endpoint: '/api/pdf/rotate', fileMode: 'single', outputName: 'rotado.pdf' },
     crop: { title: 'Recortar PDF', description: 'Ajusta el CropBox de una página o de todo el documento.', endpoint: '/api/pdf/crop', fileMode: 'single', outputName: 'recortado.pdf' },
-    compress: { title: 'Comprimir PDF', description: 'Reduce el peso del archivo mediante Ghostscript.', endpoint: '/api/pdf/compress', fileMode: 'single', outputName: 'comprimido.pdf' },
+    compress: { title: 'Comprimir PDF', description: 'Reduce el peso del archivo manteniendo la legibilidad.', endpoint: '/api/pdf/compress', fileMode: 'single', outputName: 'comprimido.pdf' },
     protect: { title: 'Proteger PDF', description: 'Cifra el PDF con AES-256 y restricciones de impresión o copia.', endpoint: '/api/pdf/protect', fileMode: 'single', outputName: 'protegido.pdf' },
     unlock: { title: 'Desbloquear PDF', description: 'Elimina la contraseña de un PDF protegido.', endpoint: '/api/pdf/unlock', fileMode: 'single', outputName: 'desbloqueado.pdf' },
     repair: { title: 'Reparar PDF', description: 'Reconstruye tablas XREF y recupera páginas de PDFs dañados.', endpoint: '/api/pdf/repair', fileMode: 'single', outputName: 'reparado.pdf' },
@@ -21,19 +21,23 @@ const TOOL_CONFIG = {
     edit: { title: 'Editar PDF', description: 'Añade textos y trazos sobre las páginas y estámpalos en el PDF.', endpoint: '/api/pdf/edit', fileMode: 'single', outputName: 'editado.pdf' },
     watermark: { title: 'Marca de agua', description: 'Inserta texto o logotipo con opacidad, ángulo y posición.', endpoint: '/api/pdf/watermark', fileMode: 'single', outputName: 'marca_agua.pdf' },
     pageNumbers: { title: 'Números de página', description: 'Añade numeración configurable en cada página.', endpoint: '/api/pdf/page-numbers', fileMode: 'single', outputName: 'numerado.pdf' },
-    forms: { title: 'Formularios PDF', description: 'Detecta campos AcroForm con pdf-lib, rellénalos o crea nuevos campos.', endpoint: '/api/pdf/forms/fill', fileMode: 'single', outputName: 'formulario.pdf' },
-    officeToPdf: { title: 'Office → PDF', description: 'Convierte Word, Excel o PowerPoint a PDF mediante Gotenberg.', endpoint: '/api/pdf/office-to-pdf', fileMode: 'none', outputName: 'convertido.pdf' },
+    forms: { title: 'Formularios PDF', description: 'Detecta campos de formulario existentes, rellénalos o crea nuevos campos.', endpoint: '/api/pdf/forms/fill', fileMode: 'single', outputName: 'formulario.pdf' },
+    officeToPdf: { title: 'Office → PDF', description: 'Convierte Word, Excel o PowerPoint a PDF respetando el diseño.', endpoint: '/api/pdf/office-to-pdf', fileMode: 'none', outputName: 'convertido.pdf' },
     pdfToOffice: { title: 'PDF → Office', description: 'Convierte un PDF a Word (.docx), Excel (.xlsx) o PowerPoint (.pptx).', endpoint: '/api/pdf/pdf-to-office', fileMode: 'single', outputName: 'convertido.docx' },
-    htmlToPdf: { title: 'HTML / URL → PDF', description: 'Renderiza una URL o código HTML moderno a PDF con Chromium.', endpoint: '/api/pdf/html-to-pdf', fileMode: 'none', outputName: 'web.pdf' },
+    htmlToPdf: { title: 'HTML / URL → PDF', description: 'Renderiza una URL o código HTML moderno a PDF.', endpoint: '/api/pdf/html-to-pdf', fileMode: 'none', outputName: 'web.pdf' },
     pdfToJpg: { title: 'PDF → JPG', description: 'Convierte cada página del PDF en imágenes JPG dentro de un ZIP.', endpoint: '/api/pdf/pdf-to-jpg', fileMode: 'single', outputName: 'paginas_jpg.zip' },
     imagesToPdf: { title: 'JPG → PDF', description: 'Empaqueta una o varias imágenes JPG/PNG en un PDF.', endpoint: '/api/pdf/images-to-pdf', fileMode: 'none', outputName: 'imagenes.pdf' },
-    scanner: { title: 'Escáner a PDF', description: 'Captura páginas desde tu cámara WebRTC y genera un PDF.', endpoint: '/api/pdf/images-to-pdf', fileMode: 'none', outputName: 'escaneado.pdf' },
-    ocr: { title: 'OCR PDF', description: 'Añade una capa de texto buscable a PDFs escaneados con Tesseract.', endpoint: '/api/pdf/ocr', fileMode: 'single', outputName: 'ocr_buscable.pdf' },
+    scanner: { title: 'Escáner a PDF', description: 'Captura páginas desde tu cámara y genera un PDF.', endpoint: '/api/pdf/images-to-pdf', fileMode: 'none', outputName: 'escaneado.pdf' },
+    ocr: { title: 'OCR PDF', description: 'Añade una capa de texto buscable a PDFs escaneados.', endpoint: '/api/pdf/ocr', fileMode: 'single', outputName: 'ocr_buscable.pdf' },
     compare: { title: 'Comparar PDF', description: 'Compara el texto extraído entre dos versiones de un PDF.', endpoint: '/api/pdf/compare', fileMode: 'none', outputName: 'diff.json' },
     sign: { title: 'Firmar PDF (PAdES)', description: 'Aplica firma digital PAdES con certificado .p12/.pfx y sellado TSA opcional.', endpoint: '/api/sign/pades', fileMode: 'single', outputName: 'firmado.pdf' },
 };
 
 export default class extends Controller {
+    static values = {
+        initialTool: { type: String, default: 'merge' },
+    };
+
     static targets = [
         'toolTitle',
         'toolDescription',
@@ -55,6 +59,21 @@ export default class extends Controller {
         'scannerVideo',
         'scanCount',
         'compareResult',
+        'mobileNav',
+        'backToTop',
+        'dropzone',
+        'fileLabel',
+        'previewArea',
+        'appsMenu',
+        'initialStage',
+        'activeStage',
+        'sidebarTitle',
+        'submitLabel',
+        'addMoreWrap',
+        'fileCountBadge',
+        'mergeHint',
+        'zoomModal',
+        'zoomCanvas',
     ];
 
     connect() {
@@ -67,12 +86,63 @@ export default class extends Controller {
         this.pageEdits = new Map();
         this.pageRedactions = new Map();
         this.capturedScans = [];
+        this.mergeFiles = [];
         this.cameraStream = null;
+        this.onScroll = this.handleScroll.bind(this);
+        window.addEventListener('scroll', this.onScroll, { passive: true });
+        if (this.hasToolTitleTarget && TOOL_CONFIG[this.initialToolValue]) {
+            this.applyTool(this.initialToolValue);
+        }
+    }
+
+    initialToolValueChanged() {
+        if (this.hasToolTitleTarget && TOOL_CONFIG[this.initialToolValue]) {
+            this.applyTool(this.initialToolValue);
+        }
+    }
+
+    disconnect() {
+        window.removeEventListener('scroll', this.onScroll);
+    }
+
+    handleScroll() {
+        if (this.hasBackToTopTarget) {
+            this.backToTopTarget.classList.toggle('is-hidden', window.scrollY < 320);
+        }
+    }
+
+    toggleMobileMenu() {
+        if (this.hasMobileNavTarget) {
+            this.mobileNavTarget.classList.toggle('is-open');
+        }
+    }
+
+    toggleAppsMenu(event) {
+        event.stopPropagation();
+        if (this.hasAppsMenuTarget) {
+            this.appsMenuTarget.classList.toggle('is-open');
+        }
+    }
+
+    toggleDropdown(event) {
+        event.stopPropagation();
+        const dropdown = event.currentTarget.closest('.nav-dropdown');
+        if (dropdown) {
+            dropdown.classList.toggle('is-open');
+        }
+    }
+
+    scrollToTop() {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     selectTool(event) {
         const tool = event.currentTarget.dataset.tool;
-        if (!TOOL_CONFIG[tool]) {
+        this.applyTool(tool);
+    }
+
+    applyTool(tool) {
+        if (!TOOL_CONFIG[tool] || !this.hasToolTitleTarget) {
             return;
         }
 
@@ -86,6 +156,23 @@ export default class extends Controller {
 
         this.toolTitleTarget.textContent = cfg.title;
         this.toolDescriptionTarget.textContent = cfg.description;
+        if (this.hasSidebarTitleTarget) {
+            this.sidebarTitleTarget.textContent = cfg.title;
+        }
+        if (this.hasSubmitLabelTarget) {
+            this.submitLabelTarget.textContent = cfg.title;
+        }
+        if (this.hasAddMoreWrapTarget) {
+            this.addMoreWrapTarget.classList.toggle('is-hidden', cfg.fileMode !== 'multi');
+        }
+        if (this.hasInitialStageTarget && this.hasActiveStageTarget) {
+            const skipInitial = cfg.fileMode === 'none';
+            this.initialStageTarget.classList.toggle('is-hidden', skipInitial);
+            this.activeStageTarget.classList.toggle('is-hidden', !skipInitial);
+        }
+        if (this.hasDropzoneTarget) {
+            this.dropzoneTarget.classList.toggle('is-hidden', cfg.fileMode === 'none');
+        }
         this.multiFileGroupTarget.classList.toggle('is-hidden', cfg.fileMode !== 'multi');
         this.singleFileGroupTarget.classList.toggle('is-hidden', cfg.fileMode !== 'single');
 
@@ -104,6 +191,223 @@ export default class extends Controller {
         this.statusTarget.textContent = '';
     }
 
+    async onFileSelected(event) {
+        const files = [...(event.target.files || [])];
+        this.mergeFiles = files;
+        await this.renderMergeThumbnails();
+    }
+
+    async appendMergeFiles(event) {
+        const extra = [...(event.target.files || [])];
+        if (extra.length > 0) {
+            this.mergeFiles = [...this.mergeFiles, ...extra];
+            await this.renderMergeThumbnails();
+        }
+        event.target.value = '';
+    }
+
+    async renderMergeThumbnails() {
+        const files = this.mergeFiles;
+        if (this.hasFileLabelTarget) {
+            this.fileLabelTarget.textContent = files.length > 0
+                ? `${files.length} archivo(s) seleccionado(s)`
+                : 'o arrastra y suelta el PDF aquí';
+        }
+        if (this.hasFileCountBadgeTarget) {
+            this.fileCountBadgeTarget.textContent = String(files.length);
+        }
+        if (this.hasMergeHintTarget) {
+            this.mergeHintTarget.classList.toggle('is-hidden', files.length >= 2);
+        }
+        this.thumbnailsTarget.innerHTML = '';
+        if (files.length === 0) {
+            if (this.hasInitialStageTarget && this.hasActiveStageTarget) {
+                this.initialStageTarget.classList.remove('is-hidden');
+                this.activeStageTarget.classList.add('is-hidden');
+            }
+            return;
+        }
+        if (this.hasInitialStageTarget && this.hasActiveStageTarget) {
+            this.initialStageTarget.classList.add('is-hidden');
+            this.activeStageTarget.classList.remove('is-hidden');
+        }
+        files.forEach(async (file, index) => {
+            const card = document.createElement('div');
+            card.className = 'thumb-card';
+            card.draggable = true;
+            card.dataset.index = String(index);
+
+            card.addEventListener('dragstart', () => {
+                this.draggedEl = card;
+                card.classList.add('is-dragging');
+            });
+            card.addEventListener('dragend', () => {
+                card.classList.remove('is-dragging');
+                this.draggedEl = null;
+                const newOrder = [...this.thumbnailsTarget.querySelectorAll('.thumb-card')].map((el) => Number(el.dataset.index));
+                this.mergeFiles = newOrder.map((i) => files[i]).filter(Boolean);
+                this.renderMergeThumbnails();
+            });
+            card.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                if (this.draggedEl && this.draggedEl !== card) {
+                    const rect = card.getBoundingClientRect();
+                    const after = e.clientX - rect.left > rect.width / 2;
+                    card.parentNode.insertBefore(this.draggedEl, after ? card.nextSibling : card);
+                }
+            });
+
+            const tooltip = document.createElement('div');
+            tooltip.className = 'thumb-tooltip';
+            const sizeKb = (file.size / 1024).toFixed(2);
+            tooltip.textContent = `${sizeKb} KB`;
+            card.appendChild(tooltip);
+
+            const actions = document.createElement('div');
+            actions.className = 'thumb-actions';
+
+            const zoomBtn = document.createElement('button');
+            zoomBtn.type = 'button';
+            zoomBtn.className = 'thumb-action-btn';
+            zoomBtn.title = 'Ampliar vista previa';
+            zoomBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
+            zoomBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.openZoom(file);
+            });
+
+            const rotateBtn = document.createElement('button');
+            rotateBtn.type = 'button';
+            rotateBtn.className = 'thumb-action-btn';
+            rotateBtn.title = 'Rotar 90°';
+            rotateBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>';
+            let rotation = 0;
+
+            const previewBox = document.createElement('div');
+            previewBox.className = 'thumb-preview-box';
+
+            const renderPageCanvas = async (pdfDoc) => {
+                const page = await pdfDoc.getPage(1);
+                const totalRot = ((page.rotate || 0) + rotation) % 360;
+                const baseVp = page.getViewport({ scale: 1, rotation: totalRot });
+                const fitScale = Math.min(130 / baseVp.width, 165 / baseVp.height);
+                const viewport = page.getViewport({ scale: fitScale, rotation: totalRot });
+                let canvas = previewBox.querySelector('canvas');
+                if (!canvas) {
+                    canvas = document.createElement('canvas');
+                    previewBox.appendChild(canvas);
+                }
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+            };
+
+            let loadedPdf = null;
+            rotateBtn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                rotation = (rotation + 90) % 360;
+                if (loadedPdf) {
+                    await renderPageCanvas(loadedPdf);
+                }
+            });
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'thumb-action-btn';
+            removeBtn.title = 'Quitar archivo';
+            removeBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+            removeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.mergeFiles.splice(index, 1);
+                this.renderMergeThumbnails();
+            });
+
+            actions.appendChild(zoomBtn);
+            actions.appendChild(rotateBtn);
+            actions.appendChild(removeBtn);
+            card.appendChild(actions);
+            card.appendChild(previewBox);
+
+            const label = document.createElement('span');
+            label.textContent = file.name;
+            label.title = file.name;
+            card.appendChild(label);
+            this.thumbnailsTarget.appendChild(card);
+
+            try {
+                const buffer = await file.arrayBuffer();
+                loadedPdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+                tooltip.textContent = `${sizeKb} KB - ${loadedPdf.numPages} páginas`;
+                await renderPageCanvas(loadedPdf);
+            } catch {
+                // Keep card label even if preview fails
+            }
+        });
+    }
+
+    async openZoom(file) {
+        if (!this.hasZoomModalTarget || !this.hasZoomCanvasTarget) {
+            return;
+        }
+        try {
+            const buffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+            const page = await pdf.getPage(1);
+            const viewport = page.getViewport({ scale: 1.3 });
+            const canvas = this.zoomCanvasTarget;
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+            this.zoomModalTarget.classList.remove('is-hidden');
+        } catch {
+            // Ignore preview errors
+        }
+    }
+
+    closeZoom() {
+        if (this.hasZoomModalTarget) {
+            this.zoomModalTarget.classList.add('is-hidden');
+        }
+    }
+
+    onDragOver(event) {
+        event.preventDefault();
+        if (this.hasDropzoneTarget) {
+            this.dropzoneTarget.classList.add('is-dragover');
+        }
+    }
+
+    onDragLeave() {
+        if (this.hasDropzoneTarget) {
+            this.dropzoneTarget.classList.remove('is-dragover');
+        }
+    }
+
+    onDrop(event) {
+        event.preventDefault();
+        this.onDragLeave();
+        const files = event.dataTransfer?.files;
+        if (!files || files.length === 0) {
+            return;
+        }
+        const cfg = TOOL_CONFIG[this.currentTool];
+        if (cfg.fileMode === 'multi') {
+            const input = this.formTarget.querySelector('#pdf-files');
+            if (input) {
+                input.files = files;
+                this.onFileSelected({ target: input });
+            }
+        } else if (cfg.fileMode === 'single') {
+            const input = this.formTarget.querySelector('#pdf-file');
+            if (input) {
+                const dt = new DataTransfer();
+                dt.items.add(files[0]);
+                input.files = dt.files;
+                this.previewFile({ target: input });
+            }
+        }
+    }
+
     async previewFile(event) {
         const file = event.target.files?.[0];
         this.thumbnailsTarget.innerHTML = '';
@@ -114,9 +418,23 @@ export default class extends Controller {
         this.pdfDoc = null;
 
         if (!file) {
+            if (this.hasFileLabelTarget) {
+                this.fileLabelTarget.textContent = 'o arrastra y suelta el PDF aquí';
+            }
+            if (this.hasPreviewAreaTarget) {
+                this.previewAreaTarget.classList.add('is-hidden');
+            }
             this.canvasStageTarget.classList.add('is-hidden');
             this.pageNavTarget.classList.add('is-hidden');
             return;
+        }
+
+        if (this.hasFileLabelTarget) {
+            this.fileLabelTarget.textContent = `Seleccionado: ${file.name}`;
+        }
+        if (this.hasInitialStageTarget && this.hasActiveStageTarget) {
+            this.initialStageTarget.classList.add('is-hidden');
+            this.activeStageTarget.classList.remove('is-hidden');
         }
 
         try {
@@ -401,7 +719,10 @@ export default class extends Controller {
         const cfg = TOOL_CONFIG[this.currentTool];
         const formData = new FormData(this.formTarget);
 
-        if (this.currentTool === 'sign') {
+        if (this.currentTool === 'merge') {
+            formData.delete('files[]');
+            this.mergeFiles.forEach((f) => formData.append('files[]', f));
+        } else if (this.currentTool === 'sign') {
             const pdfFile = formData.get('file');
             if (pdfFile instanceof File && pdfFile.size > 0) {
                 formData.set('pdf', pdfFile);

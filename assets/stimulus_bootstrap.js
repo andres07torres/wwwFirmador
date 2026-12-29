@@ -1,10 +1,5 @@
-import { startStimulusApp, registerControllers } from 'vite-plugin-symfony/stimulus/helpers';
+import { Application } from '@hotwired/stimulus';
+import PdfWorkspaceController from './controllers/pdf_workspace_controller.js';
 
-export const app = startStimulusApp();
-
-registerControllers(
-    app,
-    import.meta.glob('./controllers/*_controller.js', { eager: true })
-);
-// register any custom, 3rd party controllers here
-// app.register('some_controller_name', SomeImportedController);
+export const app = Application.start();
+app.register('pdf-workspace', PdfWorkspaceController);
