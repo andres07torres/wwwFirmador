@@ -1,10 +1,9 @@
 import { Controller } from '@hotwired/stimulus';
 import * as pdfjsLib from 'pdfjs-dist';
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import { Canvas, IText, PencilBrush, Rect } from 'fabric';
+import { Canvas, IText, PencilBrush, Rect, Textbox } from 'fabric';
 import { PDFDocument } from 'pdf-lib';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/pdf.worker.min.mjs';
 
 const TOOL_CONFIG = {
     merge: { title: 'Unir PDF', description: 'Combina dos o más archivos PDF en el orden seleccionado.', endpoint: '/api/pdf/merge', fileMode: 'multi', outputName: 'unido.pdf' },
@@ -74,6 +73,12 @@ export default class extends Controller {
         'mergeHint',
         'zoomModal',
         'zoomCanvas',
+        'signVisibleCheck',
+        'stageMain',
+        'zoomLabel',
+        'doneStage',
+        'doneTableBody',
+        'splitRangeInput',
     ];
 
     connect() {
@@ -82,14 +87,24 @@ export default class extends Controller {
         this.pdfDoc = null;
         this.currentFile = null;
         this.currentPage = 1;
+        this.stageScale = 1.0;
         this.fabric = null;
         this.pageEdits = new Map();
         this.pageRedactions = new Map();
+        this.detectedTextItems = [];
+        this.modifiedTextEdits = new Map();
+        this.signaturePlacement = null;
         this.capturedScans = [];
         this.mergeFiles = [];
+        this.processedFiles = [];
+        this.allowUnload = false;
         this.cameraStream = null;
         this.onScroll = this.handleScroll.bind(this);
+        this.onNavClick = this.handleDocumentLinkClick.bind(this);
+        this.onBeforeUnload = this.handleBeforeUnload.bind(this);
         window.addEventListener('scroll', this.onScroll, { passive: true });
+        document.addEventListener('click', this.onNavClick, true);
+        window.addEventListener('beforeunload', this.onBeforeUnload);
         if (this.hasToolTitleTarget && TOOL_CONFIG[this.initialToolValue]) {
             this.applyTool(this.initialToolValue);
         }
@@ -103,6 +118,35 @@ export default class extends Controller {
 
     disconnect() {
         window.removeEventListener('scroll', this.onScroll);
+        document.removeEventListener('click', this.onNavClick, true);
+        window.removeEventListener('beforeunload', this.onBeforeUnload);
+    }
+
+    hasLoadedFiles() {
+        return Boolean(this.currentFile) || this.mergeFiles.length > 0 || this.capturedScans.length > 0;
+    }
+
+    handleDocumentLinkClick(event) {
+        if (!this.hasToolTitleTarget || !this.hasLoadedFiles() || this.allowUnload) {
+            return;
+        }
+        const link = event.target.closest('a[href]');
+        if (!link || link.hasAttribute('download') || link.getAttribute('href')?.startsWith('#')) {
+            return;
+        }
+        if (!window.confirm('Tienes archivos colocados. ¿Deseas continuar?')) {
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
+        this.allowUnload = true;
+    }
+
+    handleBeforeUnload(event) {
+        if (this.hasToolTitleTarget && this.hasLoadedFiles() && !this.allowUnload) {
+            event.preventDefault();
+            event.returnValue = '';
+        }
     }
 
     handleScroll() {
@@ -154,6 +198,9 @@ export default class extends Controller {
             btn.classList.toggle('is-active', btn.dataset.tool === tool);
         });
 
+        if (this.hasDoneStageTarget) {
+            this.doneStageTarget.classList.add('is-hidden');
+        }
         this.toolTitleTarget.textContent = cfg.title;
         this.toolDescriptionTarget.textContent = cfg.description;
         if (this.hasSidebarTitleTarget) {
@@ -180,7 +227,10 @@ export default class extends Controller {
             el.classList.toggle('is-hidden', el.dataset.toolField !== tool);
         });
 
-        const showStage = (tool === 'edit' || tool === 'redact') && this.pdfDoc !== null;
+        const showStage = (tool === 'edit' || tool === 'redact' || tool === 'sign') && this.pdfDoc !== null;
+        if (this.hasStageMainTarget) {
+            this.stageMainTarget.classList.toggle('is-hidden', !showStage);
+        }
         this.canvasStageTarget.classList.toggle('is-hidden', !showStage);
         this.pageNavTarget.classList.toggle('is-hidden', !showStage);
         if (showStage) {
@@ -345,6 +395,24 @@ export default class extends Controller {
         });
     }
 
+    async openZoomPage(pageNum, extraRotation = 0) {
+        if (!this.pdfDoc || !this.hasZoomModalTarget || !this.hasZoomCanvasTarget) {
+            return;
+        }
+        try {
+            const page = await this.pdfDoc.getPage(pageNum);
+            const totalRot = ((page.rotate || 0) + extraRotation) % 360;
+            const viewport = page.getViewport({ scale: 1.3, rotation: totalRot });
+            const canvas = this.zoomCanvasTarget;
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+            this.zoomModalTarget.classList.remove('is-hidden');
+        } catch {
+            // Ignore preview errors
+        }
+    }
+
     async openZoom(file) {
         if (!this.hasZoomModalTarget || !this.hasZoomCanvasTarget) {
             return;
@@ -414,6 +482,8 @@ export default class extends Controller {
         this.formsListTarget.innerHTML = '';
         this.pageEdits.clear();
         this.pageRedactions.clear();
+        this.detectedTextItems = [];
+        this.modifiedTextEdits.clear();
         this.currentFile = file || null;
         this.pdfDoc = null;
 
@@ -445,16 +515,13 @@ export default class extends Controller {
             const order = [];
 
             for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-                const page = await pdf.getPage(pageNum);
-                const viewport = page.getViewport({ scale: 0.28 });
-
                 const card = document.createElement('div');
                 card.className = 'thumb-card';
                 card.draggable = true;
                 card.dataset.page = String(pageNum);
 
                 card.addEventListener('click', () => {
-                    if (this.currentTool === 'edit' || this.currentTool === 'redact') {
+                    if (this.currentTool === 'edit' || this.currentTool === 'redact' || this.currentTool === 'sign') {
                         this.saveCurrentPageState();
                         this.currentPage = pageNum;
                         this.renderInteractivePage(pageNum);
@@ -478,27 +545,92 @@ export default class extends Controller {
                     }
                 });
 
-                const canvas = document.createElement('canvas');
-                canvas.width = viewport.width;
-                canvas.height = viewport.height;
-                await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+                const previewBox = document.createElement('div');
+                previewBox.className = 'thumb-preview-box';
+                let rotation = 0;
+
+                const renderThumb = async () => {
+                    const page = await pdf.getPage(pageNum);
+                    const totalRot = ((page.rotate || 0) + rotation) % 360;
+                    const baseVp = page.getViewport({ scale: 1, rotation: totalRot });
+                    const fitScale = Math.min(130 / baseVp.width, 165 / baseVp.height);
+                    const viewport = page.getViewport({ scale: fitScale, rotation: totalRot });
+                    let canvas = previewBox.querySelector('canvas');
+                    if (!canvas) {
+                        canvas = document.createElement('canvas');
+                        previewBox.appendChild(canvas);
+                    }
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+                };
+
+                const actions = document.createElement('div');
+                actions.className = 'thumb-actions';
+
+                const zoomBtn = document.createElement('button');
+                zoomBtn.type = 'button';
+                zoomBtn.className = 'thumb-action-btn';
+                zoomBtn.title = 'Ampliar vista previa';
+                zoomBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
+                zoomBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.openZoomPage(pageNum, rotation);
+                });
+
+                const rotateBtn = document.createElement('button');
+                rotateBtn.type = 'button';
+                rotateBtn.className = 'thumb-action-btn';
+                rotateBtn.title = 'Rotar 90°';
+                rotateBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>';
+                rotateBtn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    rotation = (rotation + 90) % 360;
+                    await renderThumb();
+                });
+
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'thumb-action-btn';
+                removeBtn.title = 'Eliminar página';
+                removeBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+                removeBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    card.remove();
+                    this.syncOrderInput();
+                });
+
+                actions.appendChild(zoomBtn);
+                actions.appendChild(rotateBtn);
+                actions.appendChild(removeBtn);
+                card.appendChild(actions);
+                card.appendChild(previewBox);
 
                 const label = document.createElement('span');
                 label.textContent = `Pág. ${pageNum}`;
-                card.appendChild(canvas);
                 card.appendChild(label);
                 this.thumbnailsTarget.appendChild(card);
                 order.push(pageNum);
+                await renderThumb();
             }
 
             if (this.hasOrderInputTarget) {
                 this.orderInputTarget.value = order.join(',');
             }
 
-            if (this.currentTool === 'edit' || this.currentTool === 'redact') {
+            if (this.currentTool === 'edit' || this.currentTool === 'redact' || this.currentTool === 'sign') {
+                if (this.hasStageMainTarget) {
+                    this.stageMainTarget.classList.remove('is-hidden');
+                }
                 this.canvasStageTarget.classList.remove('is-hidden');
                 this.pageNavTarget.classList.remove('is-hidden');
+                if (this.currentTool === 'edit') {
+                    await this.loadEditableTextItems();
+                }
                 await this.renderInteractivePage(1);
+                if (this.currentTool === 'sign' && this.hasSignVisibleCheckTarget && this.signVisibleCheckTarget.checked) {
+                    this.addSignatureBox();
+                }
             }
         } catch (err) {
             this.statusTarget.textContent = `No se pudo previsualizar el PDF: ${err.message}`;
@@ -510,7 +642,11 @@ export default class extends Controller {
             return;
         }
         const page = await this.pdfDoc.getPage(pageNum);
-        const viewport = page.getViewport({ scale: 1.2 });
+        const viewport = page.getViewport({ scale: this.stageScale });
+
+        if (this.hasZoomLabelTarget) {
+            this.zoomLabelTarget.textContent = `${Math.round(this.stageScale * 100)}%`;
+        }
 
         const bg = this.pdfCanvasTarget;
         bg.width = viewport.width;
@@ -535,19 +671,117 @@ export default class extends Controller {
 
         const savedJson = this.currentTool === 'redact'
             ? this.pageRedactions.get(pageNum)?.json
-            : this.pageEdits.get(pageNum)?.json;
+            : this.currentTool === 'sign'
+                ? (this.signaturePlacement?.page === pageNum ? this.signaturePlacement.json : null)
+                : this.pageEdits.get(pageNum)?.json;
 
         if (savedJson) {
             await this.fabric.loadFromJSON(savedJson);
             this.fabric.renderAll();
+        } else if (this.currentTool === 'edit') {
+            this.populateDetectedTextOnPage(pageNum);
         }
+    }
+
+    async loadEditableTextItems() {
+        if (!this.currentFile) {
+            return;
+        }
+        try {
+            const fd = new FormData();
+            fd.append('file', this.currentFile);
+            const res = await fetch('/api/pdf/edit/inspect', { method: 'POST', body: fd });
+            if (res.ok) {
+                const payload = await res.json();
+                this.detectedTextItems = payload.items || [];
+            }
+        } catch {
+            this.detectedTextItems = [];
+        }
+    }
+
+    populateDetectedTextOnPage(pageNum) {
+        if (!this.fabric || !this.detectedTextItems.length) {
+            return;
+        }
+        const cw = this.fabric.getWidth();
+        const ch = this.fabric.getHeight();
+        const pageItems = this.detectedTextItems.filter((it) => it.page === pageNum);
+
+        pageItems.forEach((item, idx) => {
+            const boxLeft = item.x * cw;
+            const boxTop = item.y * ch;
+            const boxWidth = Math.max(40, item.width * cw + 8);
+            const boxHeight = Math.max(12, item.height * ch);
+
+            const bgCover = new Rect({
+                left: boxLeft - 2,
+                top: boxTop - 1,
+                width: boxWidth + 4,
+                height: boxHeight + 2,
+                fill: item.bgColor || '#ffffff',
+                selectable: false,
+                evented: false,
+                visible: false,
+                isEditBg: true,
+            });
+
+            const box = new Textbox(item.text, {
+                left: boxLeft,
+                top: boxTop,
+                width: boxWidth,
+                fontSize: Math.max(8, item.fontSize * this.stageScale),
+                fontFamily: 'Helvetica, Arial, sans-serif',
+                fontWeight: item.bold ? 'bold' : 'normal',
+                fontStyle: item.italic ? 'italic' : 'normal',
+                fill: 'rgba(0,0,0,0.01)',
+                borderColor: '#2f6bff',
+                hasControls: false,
+                lockMovementX: true,
+                lockMovementY: true,
+                hoverCursor: 'text',
+                pdfMeta: { ...item, uid: `${pageNum}_${idx}` },
+            });
+
+            box.on('editing:entered', () => {
+                bgCover.set('visible', true);
+                box.set({
+                    fill: item.color || '#000000',
+                });
+                this.fabric.renderAll();
+            });
+
+            box.on('changed', () => {
+                box.set('pdfModified', true);
+            });
+
+            box.on('editing:exited', () => {
+                if (box.pdfModified || box.text !== item.text) {
+                    bgCover.set('visible', true);
+                    box.set({
+                        pdfModified: true,
+                        fill: item.color || '#000000',
+                    });
+                } else {
+                    bgCover.set('visible', false);
+                    box.set({
+                        fill: 'rgba(0,0,0,0.01)',
+                    });
+                }
+                this.fabric.renderAll();
+            });
+
+            this.fabric.add(bgCover);
+            this.fabric.add(box);
+        });
+        this.fabric.renderAll();
     }
 
     saveCurrentPageState() {
         if (!this.fabric || !this.pdfDoc) {
             return;
         }
-        const json = this.fabric.toJSON();
+        const json = this.fabric.toJSON(['pdfMeta', 'pdfModified', 'isEditBg']);
         if (this.currentTool === 'redact') {
             const w = this.fabric.getWidth();
             const h = this.fabric.getHeight();
@@ -563,15 +797,113 @@ export default class extends Controller {
             });
             this.pageRedactions.set(this.currentPage, { json, boxes });
         } else if (this.currentTool === 'edit') {
-            if (this.fabric.getObjects().length > 0) {
-                this.pageEdits.set(this.currentPage, {
-                    json,
-                    imageDataUrl: this.fabric.toDataURL({ format: 'png' }),
-                });
+            const w = this.fabric.getWidth();
+            const h = this.fabric.getHeight();
+            const modifiedOnPage = [];
+            const extraOverlays = [];
+
+            this.fabric.getObjects().forEach((obj) => {
+                if (obj.isEditBg) {
+                    return;
+                }
+                if (obj.pdfMeta) {
+                    if (obj.pdfModified || obj.text !== obj.pdfMeta.text) {
+                        modifiedOnPage.push({
+                            page: this.currentPage,
+                            origX: obj.pdfMeta.x,
+                            origY: obj.pdfMeta.y,
+                            origWidth: obj.pdfMeta.width,
+                            origHeight: obj.pdfMeta.height,
+                            x: Math.max(0, obj.left / w),
+                            y: Math.max(0, obj.top / h),
+                            text: obj.text,
+                            fontSize: obj.pdfMeta.fontSize,
+                            color: obj.pdfMeta.color,
+                            bgColor: obj.pdfMeta.bgColor,
+                            bold: obj.pdfMeta.bold,
+                            italic: obj.pdfMeta.italic,
+                        });
+                    }
+                } else {
+                    extraOverlays.push(obj);
+                }
+            });
+
+            if (modifiedOnPage.length > 0) {
+                this.modifiedTextEdits.set(this.currentPage, modifiedOnPage);
             } else {
-                this.pageEdits.delete(this.currentPage);
+                this.modifiedTextEdits.delete(this.currentPage);
+            }
+
+            if (extraOverlays.length > 0) {
+                const hiddenOriginal = [];
+                this.fabric.getObjects().forEach((obj) => {
+                    if ((obj.pdfMeta || obj.isEditBg) && obj.visible) {
+                        obj.visible = false;
+                        hiddenOriginal.push(obj);
+                    }
+                });
+                const pngUrl = this.fabric.toDataURL({ format: 'png' });
+                hiddenOriginal.forEach((obj) => {
+                    obj.visible = true;
+                });
+                this.pageEdits.set(this.currentPage, { json, imageDataUrl: pngUrl });
+            } else {
+                if (modifiedOnPage.length > 0) {
+                    this.pageEdits.set(this.currentPage, { json, imageDataUrl: null });
+                } else {
+                    this.pageEdits.delete(this.currentPage);
+                }
+            }
+        } else if (this.currentTool === 'sign') {
+            const objs = this.fabric.getObjects();
+            if (objs.length > 0) {
+                const w = this.fabric.getWidth();
+                const h = this.fabric.getHeight();
+                const bound = objs[0].getBoundingRect();
+                this.signaturePlacement = {
+                    page: this.currentPage,
+                    json,
+                    box: {
+                        x: Math.max(0, bound.left / w),
+                        y: Math.max(0, bound.top / h),
+                        width: Math.min(1, bound.width / w),
+                        height: Math.min(1, bound.height / h),
+                    },
+                };
             }
         }
+    }
+
+    onToggleVisibleSign(event) {
+        if (event.target.checked && this.fabric && this.fabric.getObjects().length === 0) {
+            this.addSignatureBox();
+        }
+    }
+
+    addSignatureBox() {
+        if (!this.fabric) {
+            return;
+        }
+        this.fabric.clear();
+        const rect = new Rect({
+            left: 50,
+            top: 50,
+            width: 240,
+            height: 82,
+            fill: 'rgba(47, 107, 255, 0.14)',
+            stroke: '#2f6bff',
+            strokeWidth: 2,
+            strokeDashArray: [6, 4],
+            rx: 6,
+            ry: 6,
+        });
+        this.fabric.add(rect);
+        this.fabric.setActiveObject(rect);
+        if (this.hasSignVisibleCheckTarget) {
+            this.signVisibleCheckTarget.checked = true;
+        }
+        this.saveCurrentPageState();
     }
 
     prevPage() {
@@ -588,6 +920,52 @@ export default class extends Controller {
             this.currentPage += 1;
             this.renderInteractivePage(this.currentPage);
         }
+    }
+
+    zoomIn() {
+        if (!this.pdfDoc) {
+            return;
+        }
+        this.saveCurrentPageState();
+        this.stageScale = Math.min(2.4, +(this.stageScale + 0.2).toFixed(2));
+        this.renderInteractivePage(this.currentPage);
+    }
+
+    zoomOut() {
+        if (!this.pdfDoc) {
+            return;
+        }
+        this.saveCurrentPageState();
+        this.stageScale = Math.max(0.5, +(this.stageScale - 0.2).toFixed(2));
+        this.renderInteractivePage(this.currentPage);
+    }
+
+    zoomReset() {
+        if (!this.pdfDoc) {
+            return;
+        }
+        this.saveCurrentPageState();
+        this.stageScale = 1.0;
+        this.renderInteractivePage(this.currentPage);
+    }
+
+    stepRangeUp() {
+        if (!this.hasSplitRangeInputTarget) {
+            return;
+        }
+        const current = parseInt(this.splitRangeInputTarget.value, 10);
+        const max = this.pdfDoc ? this.pdfDoc.numPages : 9999;
+        const next = Number.isNaN(current) ? 1 : Math.min(max, current + 1);
+        this.splitRangeInputTarget.value = String(next);
+    }
+
+    stepRangeDown() {
+        if (!this.hasSplitRangeInputTarget) {
+            return;
+        }
+        const current = parseInt(this.splitRangeInputTarget.value, 10);
+        const next = Number.isNaN(current) ? 1 : Math.max(1, current - 1);
+        this.splitRangeInputTarget.value = String(next);
     }
 
     addTextObject() {
@@ -728,12 +1106,26 @@ export default class extends Controller {
                 formData.set('pdf', pdfFile);
             }
             formData.delete('file');
+            if (this.signaturePlacement) {
+                formData.set('page', String(this.signaturePlacement.page - 1));
+                formData.set('nx', String(this.signaturePlacement.box.x));
+                formData.set('ny', String(this.signaturePlacement.box.y));
+                formData.set('nw', String(this.signaturePlacement.box.width));
+                formData.set('nh', String(this.signaturePlacement.box.height));
+            }
         } else if (this.currentTool === 'edit') {
             const overlays = [];
             this.pageEdits.forEach((val, page) => {
-                overlays.push({ page, imageDataUrl: val.imageDataUrl });
+                if (val.imageDataUrl) {
+                    overlays.push({ page, imageDataUrl: val.imageDataUrl });
+                }
+            });
+            const allTextEdits = [];
+            this.modifiedTextEdits.forEach((list) => {
+                allTextEdits.push(...list);
             });
             formData.set('overlays', JSON.stringify(overlays));
+            formData.set('text_edits', JSON.stringify(allTextEdits));
         } else if (this.currentTool === 'redact') {
             const allBoxes = [];
             this.pageRedactions.forEach((val) => {
@@ -782,12 +1174,21 @@ export default class extends Controller {
             if (this.currentTool === 'compare') {
                 const diff = await response.json();
                 this.compareResultTarget.classList.remove('is-hidden');
-                this.compareResultTarget.innerHTML = `
-                    <strong>Diferencias encontradas</strong>
-                    <p>Líneas A: ${diff.lines_a} · Líneas B: ${diff.lines_b}</p>
-                    <p>Eliminadas (${diff.removed.length}): ${diff.removed.slice(0, 5).join(' | ') || 'Ninguna'}</p>
-                    <p>Añadidas (${diff.added.length}): ${diff.added.slice(0, 5).join(' | ') || 'Ninguna'}</p>
-                `;
+                this.compareResultTarget.replaceChildren();
+
+                const titleEl = document.createElement('strong');
+                titleEl.textContent = 'Diferencias encontradas';
+
+                const countsEl = document.createElement('p');
+                countsEl.textContent = `Líneas A: ${diff.lines_a} · Líneas B: ${diff.lines_b}`;
+
+                const removedEl = document.createElement('p');
+                removedEl.textContent = `Eliminadas (${diff.removed.length}): ${diff.removed.slice(0, 5).join(' | ') || 'Ninguna'}`;
+
+                const addedEl = document.createElement('p');
+                addedEl.textContent = `Añadidas (${diff.added.length}): ${diff.added.slice(0, 5).join(' | ') || 'Ninguna'}`;
+
+                this.compareResultTarget.append(titleEl, countsEl, removedEl, addedEl);
                 this.statusTarget.textContent = 'Comparación completada.';
                 return;
             }
@@ -798,19 +1199,93 @@ export default class extends Controller {
             const filename = match ? match[1] : cfg.outputName;
 
             const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = filename;
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            URL.revokeObjectURL(url);
+            const kb = blob.size / 1024;
+            const sizeText = kb >= 1024 ? `${(kb / 1024).toFixed(2)} MB` : `${kb.toFixed(2)} KB`;
 
+            this.processedFiles.unshift({
+                url,
+                filename,
+                sizeText,
+                isPdf: filename.toLowerCase().endsWith('.pdf'),
+            });
+
+            if (this.hasDoneTableBodyTarget && this.hasDoneStageTarget) {
+                this.renderDoneTable();
+                this.initialStageTarget?.classList.add('is-hidden');
+                this.activeStageTarget?.classList.add('is-hidden');
+                this.doneStageTarget.classList.remove('is-hidden');
+            }
+
+            this.clearLoadedState();
             this.statusTarget.textContent = `Listo: ${filename}`;
         } catch (err) {
             this.statusTarget.textContent = `Error: ${err.message}`;
         } finally {
             this.submitBtnTarget.disabled = false;
         }
+    }
+
+    clearLoadedState() {
+        this.currentFile = null;
+        this.pdfDoc = null;
+        this.mergeFiles = [];
+        this.capturedScans = [];
+        this.detectedTextItems = [];
+        this.modifiedTextEdits.clear();
+        this.pageEdits.clear();
+        this.pageRedactions.clear();
+        this.signaturePlacement = null;
+        if (this.fabric) {
+            this.fabric.clear();
+        }
+        this.thumbnailsTarget.innerHTML = '';
+        this.formTarget.reset();
+        if (this.hasFileLabelTarget) {
+            this.fileLabelTarget.textContent = 'o arrastra y suelta el PDF aquí';
+        }
+    }
+
+    renderDoneTable() {
+        this.doneTableBodyTarget.replaceChildren();
+        this.processedFiles.forEach((item) => {
+            const tr = document.createElement('tr');
+
+            const tdName = document.createElement('td');
+            tdName.textContent = item.filename;
+
+            const tdSize = document.createElement('td');
+            tdSize.textContent = item.sizeText;
+
+            const tdActions = document.createElement('td');
+            tdActions.className = 'ilove-done-actions';
+
+            if (item.isPdf) {
+                const viewLink = document.createElement('a');
+                viewLink.href = item.url;
+                viewLink.target = '_blank';
+                viewLink.rel = 'noopener';
+                viewLink.className = 'secondary-btn ilove-view-btn';
+                viewLink.textContent = 'Visualizar';
+                tdActions.appendChild(viewLink);
+            }
+
+            const dlLink = document.createElement('a');
+            dlLink.href = item.url;
+            dlLink.download = item.filename;
+            dlLink.className = 'ilove-table-dl-btn';
+            dlLink.textContent = 'Descargar';
+            tdActions.appendChild(dlLink);
+
+            tr.append(tdName, tdSize, tdActions);
+            this.doneTableBodyTarget.appendChild(tr);
+        });
+    }
+
+    resetWorkspace() {
+        if (this.hasDoneStageTarget) {
+            this.doneStageTarget.classList.add('is-hidden');
+        }
+        this.statusTarget.textContent = '';
+        this.applyTool(this.currentTool);
     }
 }

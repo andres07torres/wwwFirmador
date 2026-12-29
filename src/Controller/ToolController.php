@@ -8,6 +8,7 @@ use App\Service\Pdf\CliPdfProcessor;
 use App\Service\Pdf\GotenbergClient;
 use App\Service\Pdf\PdfEditorService;
 use App\Service\Pdf\PythonWorkerClient;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -20,11 +21,16 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/api/pdf')]
 final class ToolController extends AbstractController
 {
+    private const int MAX_UPLOAD_BYTES = 52_428_800; // 50 MB
+    private const int MAX_IMAGE_BYTES = 10_485_760; // 10 MB
+    private const int MAX_MULTI_FILES = 30;
+
     public function __construct(
         private readonly CliPdfProcessor $cliProcessor,
         private readonly PdfEditorService $editorService,
         private readonly PythonWorkerClient $workerClient,
         private readonly GotenbergClient $gotenbergClient,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -36,11 +42,17 @@ final class ToolController extends AbstractController
         if (count($files) < 2) {
             return new JsonResponse(['error' => 'Se requieren al menos 2 archivos PDF para unir.'], Response::HTTP_BAD_REQUEST);
         }
+        if (count($files) > self::MAX_MULTI_FILES) {
+            return new JsonResponse(['error' => 'Puedes unir un máximo de 30 archivos a la vez.'], Response::HTTP_BAD_REQUEST);
+        }
 
         $inputPaths = [];
         foreach ($files as $file) {
             if (!$file instanceof UploadedFile) {
                 continue;
+            }
+            if ($err = $this->checkFileSize($file)) {
+                return $err;
             }
             $inputPaths[] = $file->getPathname();
         }
@@ -58,7 +70,7 @@ final class ToolController extends AbstractController
         } catch (\Throwable $exception) {
             $this->removeIfExists($outputPath);
 
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -68,6 +80,9 @@ final class ToolController extends AbstractController
         $file = $request->files->get('file');
         if (!$file instanceof UploadedFile) {
             return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
+        }
+        if ($err = $this->checkFileSize($file)) {
+            return $err;
         }
 
         $mode = (string) $request->request->get('mode', 'range');
@@ -85,7 +100,7 @@ final class ToolController extends AbstractController
         } catch (\Throwable $exception) {
             $this->removeIfExists($outputPath);
 
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -95,6 +110,9 @@ final class ToolController extends AbstractController
         $file = $request->files->get('file');
         if (!$file instanceof UploadedFile) {
             return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
+        }
+        if ($err = $this->checkFileSize($file)) {
+            return $err;
         }
 
         $rawOrder = (string) $request->request->get('order', '');
@@ -114,7 +132,7 @@ final class ToolController extends AbstractController
         } catch (\Throwable $exception) {
             $this->removeIfExists($outputPath);
 
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -124,6 +142,9 @@ final class ToolController extends AbstractController
         $file = $request->files->get('file');
         if (!$file instanceof UploadedFile) {
             return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
+        }
+        if ($err = $this->checkFileSize($file)) {
+            return $err;
         }
 
         $angle = (int) $request->request->get('angle', 90);
@@ -137,7 +158,7 @@ final class ToolController extends AbstractController
         } catch (\Throwable $exception) {
             $this->removeIfExists($outputPath);
 
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -147,6 +168,9 @@ final class ToolController extends AbstractController
         $file = $request->files->get('file');
         if (!$file instanceof UploadedFile) {
             return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
+        }
+        if ($err = $this->checkFileSize($file)) {
+            return $err;
         }
 
         $level = (string) $request->request->get('level', 'recommended');
@@ -159,7 +183,7 @@ final class ToolController extends AbstractController
         } catch (\Throwable $exception) {
             $this->removeIfExists($outputPath);
 
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -169,6 +193,9 @@ final class ToolController extends AbstractController
         $file = $request->files->get('file');
         if (!$file instanceof UploadedFile) {
             return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
+        }
+        if ($err = $this->checkFileSize($file)) {
+            return $err;
         }
 
         $userPassword = (string) $request->request->get('user_password', '');
@@ -184,7 +211,7 @@ final class ToolController extends AbstractController
         } catch (\Throwable $exception) {
             $this->removeIfExists($outputPath);
 
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -194,6 +221,9 @@ final class ToolController extends AbstractController
         $file = $request->files->get('file');
         if (!$file instanceof UploadedFile) {
             return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
+        }
+        if ($err = $this->checkFileSize($file)) {
+            return $err;
         }
 
         $password = (string) $request->request->get('password', '');
@@ -206,7 +236,7 @@ final class ToolController extends AbstractController
         } catch (\Throwable $exception) {
             $this->removeIfExists($outputPath);
 
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -217,8 +247,14 @@ final class ToolController extends AbstractController
         if (!$file instanceof UploadedFile) {
             return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
         }
+        if ($err = $this->checkFileSize($file)) {
+            return $err;
+        }
 
         $logo = $request->files->get('logo');
+        if ($logo instanceof UploadedFile && ($err = $this->checkFileSize($logo, self::MAX_IMAGE_BYTES))) {
+            return $err;
+        }
         $text = (string) $request->request->get('text', 'CONFIDENCIAL');
         $opacity = (float) $request->request->get('opacity', 0.25);
         $angle = (float) $request->request->get('angle', 45);
@@ -242,7 +278,7 @@ final class ToolController extends AbstractController
 
             return $this->pdfBytesResponse($bytes, 'marca_agua.pdf');
         } catch (\Throwable $exception) {
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -252,6 +288,9 @@ final class ToolController extends AbstractController
         $file = $request->files->get('file');
         if (!$file instanceof UploadedFile) {
             return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
+        }
+        if ($err = $this->checkFileSize($file)) {
+            return $err;
         }
 
         $format = (string) $request->request->get('format', 'Página {n} de {total}');
@@ -272,7 +311,27 @@ final class ToolController extends AbstractController
 
             return $this->pdfBytesResponse($bytes, 'numerado.pdf');
         } catch (\Throwable $exception) {
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
+        }
+    }
+
+    #[Route('/edit/inspect', name: 'api_pdf_edit_inspect', methods: ['POST'])]
+    public function inspectEdit(Request $request): Response
+    {
+        $file = $request->files->get('file');
+        if (!$file instanceof UploadedFile) {
+            return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
+        }
+        if ($err = $this->checkFileSize($file)) {
+            return $err;
+        }
+
+        try {
+            $this->cliProcessor->assertValidPdf($file->getPathname());
+
+            return new JsonResponse($this->workerClient->inspectEditableText($file->getPathname()));
+        } catch (\Throwable $exception) {
+            return $this->errorResponse($exception);
         }
     }
 
@@ -283,18 +342,25 @@ final class ToolController extends AbstractController
         if (!$file instanceof UploadedFile) {
             return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
         }
+        if ($err = $this->checkFileSize($file)) {
+            return $err;
+        }
 
-        $overlays = json_decode((string) $request->request->get('overlays', '[]'), true);
-        if (!is_array($overlays)) {
+        $rawOverlays = (string) $request->request->get('overlays', '[]');
+        $rawTextEdits = (string) $request->request->get('text_edits', '[]');
+        $overlays = json_decode($rawOverlays, true);
+        $textEdits = json_decode($rawTextEdits, true);
+        if (!is_array($overlays) || !is_array($textEdits)) {
             return new JsonResponse(['error' => 'Formato de ediciones inválido.'], Response::HTTP_BAD_REQUEST);
         }
 
         try {
-            $bytes = $this->editorService->applyVisualEdits($file->getPathname(), $overlays);
+            $this->cliProcessor->assertValidPdf($file->getPathname());
+            $bytes = $this->workerClient->applyEdits($file->getPathname(), $rawTextEdits, $rawOverlays);
 
             return $this->pdfBytesResponse($bytes, 'editado.pdf');
         } catch (\Throwable $exception) {
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -305,6 +371,9 @@ final class ToolController extends AbstractController
         if (!$file instanceof UploadedFile) {
             return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
         }
+        if ($err = $this->checkFileSize($file)) {
+            return $err;
+        }
 
         $redactions = (string) $request->request->get('redactions', '[]');
 
@@ -314,7 +383,7 @@ final class ToolController extends AbstractController
 
             return $this->pdfBytesResponse($bytes, 'censurado.pdf');
         } catch (\Throwable $exception) {
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -325,13 +394,16 @@ final class ToolController extends AbstractController
         if (!$file instanceof UploadedFile) {
             return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
         }
+        if ($err = $this->checkFileSize($file)) {
+            return $err;
+        }
 
         try {
             $this->cliProcessor->assertValidPdf($file->getPathname());
 
             return new JsonResponse($this->workerClient->inspectForms($file->getPathname()));
         } catch (\Throwable $exception) {
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -341,6 +413,9 @@ final class ToolController extends AbstractController
         $file = $request->files->get('file');
         if (!$file instanceof UploadedFile) {
             return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
+        }
+        if ($err = $this->checkFileSize($file)) {
+            return $err;
         }
 
         $values = (string) $request->request->get('values', '{}');
@@ -352,7 +427,7 @@ final class ToolController extends AbstractController
 
             return $this->pdfBytesResponse($bytes, 'formulario.pdf');
         } catch (\Throwable $exception) {
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -362,6 +437,9 @@ final class ToolController extends AbstractController
         $file = $request->files->get('file');
         if (!$file instanceof UploadedFile) {
             return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
+        }
+        if ($err = $this->checkFileSize($file)) {
+            return $err;
         }
 
         $x = (float) $request->request->get('x', 0.0);
@@ -376,7 +454,7 @@ final class ToolController extends AbstractController
 
             return $this->pdfBytesResponse($bytes, 'recortado.pdf');
         } catch (\Throwable $exception) {
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -386,6 +464,9 @@ final class ToolController extends AbstractController
         $file = $request->files->get('file');
         if (!$file instanceof UploadedFile) {
             return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
+        }
+        if ($err = $this->checkFileSize($file)) {
+            return $err;
         }
 
         $outputPath = $this->createTempPath('.pdf');
@@ -397,7 +478,7 @@ final class ToolController extends AbstractController
         } catch (\Throwable $exception) {
             $this->removeIfExists($outputPath);
 
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -407,6 +488,9 @@ final class ToolController extends AbstractController
         $file = $request->files->get('file');
         if (!$file instanceof UploadedFile) {
             return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
+        }
+        if ($err = $this->checkFileSize($file)) {
+            return $err;
         }
 
         $conformance = (string) $request->request->get('conformance', '2b');
@@ -419,7 +503,7 @@ final class ToolController extends AbstractController
         } catch (\Throwable $exception) {
             $this->removeIfExists($outputPath);
 
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -430,13 +514,18 @@ final class ToolController extends AbstractController
         if (!$file instanceof UploadedFile) {
             return new JsonResponse(['error' => 'Debes subir un archivo Word, Excel o PowerPoint.'], Response::HTTP_BAD_REQUEST);
         }
+        if ($err = $this->checkFileSize($file)) {
+            return $err;
+        }
+
+        $safeName = preg_replace('/[^A-Za-z0-9._-]/', '_', basename($file->getClientOriginalName())) ?: 'document.docx';
 
         try {
-            $bytes = $this->gotenbergClient->officeToPdf($file->getPathname(), $file->getClientOriginalName());
+            $bytes = $this->gotenbergClient->officeToPdf($file->getPathname(), $safeName);
 
             return $this->pdfBytesResponse($bytes, 'convertido.pdf');
         } catch (\Throwable $exception) {
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -457,7 +546,7 @@ final class ToolController extends AbstractController
 
             return $this->pdfBytesResponse($bytes, 'web.pdf');
         } catch (\Throwable $exception) {
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -468,12 +557,19 @@ final class ToolController extends AbstractController
         if (!$file instanceof UploadedFile) {
             return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
         }
+        if ($err = $this->checkFileSize($file)) {
+            return $err;
+        }
 
         $target = strtolower((string) $request->request->get('target', 'docx'));
+        if (!in_array($target, ['docx', 'xlsx', 'pptx'], true)) {
+            return new JsonResponse(['error' => 'Formato destino inválido. Usa docx, xlsx o pptx.'], Response::HTTP_BAD_REQUEST);
+        }
+
         $mime = match ($target) {
             'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-            default => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         };
 
         try {
@@ -489,7 +585,7 @@ final class ToolController extends AbstractController
                 ],
             );
         } catch (\Throwable $exception) {
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -500,8 +596,30 @@ final class ToolController extends AbstractController
         if (!$file instanceof UploadedFile) {
             return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
         }
+        if ($err = $this->checkFileSize($file)) {
+            return $err;
+        }
 
         $dpi = (int) $request->request->get('dpi', 150);
+
+        if (!$this->cliProcessor->hasBinary('pdftoppm')) {
+            try {
+                $this->cliProcessor->assertValidPdf($file->getPathname());
+                $zipBytes = $this->workerClient->pdfToJpgZip($file->getPathname(), $dpi);
+
+                return new Response(
+                    $zipBytes,
+                    Response::HTTP_OK,
+                    [
+                        'Content-Type' => 'application/zip',
+                        'Content-Disposition' => 'attachment; filename="paginas_jpg.zip"',
+                    ],
+                );
+            } catch (\Throwable $exception) {
+                return $this->errorResponse($exception);
+            }
+        }
+
         $workDir = sys_get_temp_dir().'/pdf_jpg_'.bin2hex(random_bytes(6));
         mkdir($workDir, 0775, true);
         $zipPath = $this->createTempPath('.zip');
@@ -525,7 +643,7 @@ final class ToolController extends AbstractController
         } catch (\Throwable $exception) {
             $this->removeIfExists($zipPath);
 
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         } finally {
             foreach (glob($workDir.'/*') ?: [] as $tmp) {
                 @unlink($tmp);
@@ -539,9 +657,21 @@ final class ToolController extends AbstractController
     {
         /** @var list<UploadedFile> $files */
         $files = $request->files->all('files');
+        if (count($files) > self::MAX_MULTI_FILES) {
+            return new JsonResponse(['error' => 'Puedes subir un máximo de 30 imágenes a la vez.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $finfo = new \finfo(\FILEINFO_MIME_TYPE);
         $paths = [];
         foreach ($files as $file) {
             if ($file instanceof UploadedFile) {
+                if ($err = $this->checkFileSize($file, self::MAX_IMAGE_BYTES)) {
+                    return $err;
+                }
+                $mime = $finfo->file($file->getPathname());
+                if (!in_array($mime, ['image/jpeg', 'image/png'], true)) {
+                    return new JsonResponse(['error' => 'Solo se permiten imágenes JPG o PNG.'], Response::HTTP_BAD_REQUEST);
+                }
                 $paths[] = $file->getPathname();
             }
         }
@@ -555,7 +685,7 @@ final class ToolController extends AbstractController
 
             return $this->pdfBytesResponse($bytes, 'imagenes.pdf');
         } catch (\Throwable $exception) {
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -565,6 +695,9 @@ final class ToolController extends AbstractController
         $file = $request->files->get('file');
         if (!$file instanceof UploadedFile) {
             return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
+        }
+        if ($err = $this->checkFileSize($file)) {
+            return $err;
         }
 
         $language = (string) $request->request->get('language', 'spa+eng');
@@ -577,7 +710,7 @@ final class ToolController extends AbstractController
         } catch (\Throwable $exception) {
             $this->removeIfExists($outputPath);
 
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -588,6 +721,9 @@ final class ToolController extends AbstractController
         $fileB = $request->files->get('file_b');
         if (!$fileA instanceof UploadedFile || !$fileB instanceof UploadedFile) {
             return new JsonResponse(['error' => 'Se requieren dos archivos PDF para comparar.'], Response::HTTP_BAD_REQUEST);
+        }
+        if ($err = $this->checkFileSize($fileA) ?? $this->checkFileSize($fileB)) {
+            return $err;
         }
 
         try {
@@ -604,7 +740,7 @@ final class ToolController extends AbstractController
                 'added' => array_slice(array_values(array_filter($added, static fn (string $l): bool => '' !== trim($l))), 0, 50),
             ]);
         } catch (\Throwable $exception) {
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         }
     }
 
@@ -633,7 +769,7 @@ final class ToolController extends AbstractController
         } catch (\Throwable $exception) {
             $this->removeIfExists($zipPath);
 
-            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->errorResponse($exception);
         } finally {
             foreach (glob($workDir.'/*') ?: [] as $tmp) {
                 @unlink($tmp);
@@ -665,6 +801,34 @@ final class ToolController extends AbstractController
                 'Content-Type' => 'application/pdf',
                 'Content-Disposition' => sprintf('attachment; filename="%s"', $downloadName),
             ],
+        );
+    }
+
+    private function checkFileSize(UploadedFile $file, int $maxBytes = self::MAX_UPLOAD_BYTES): ?JsonResponse
+    {
+        if (($file->getSize() ?? 0) > $maxBytes) {
+            $maxMb = (int) ($maxBytes / 1_048_576);
+
+            return new JsonResponse(
+                ['error' => sprintf('El archivo excede el tamaño máximo permitido (%d MB).', $maxMb)],
+                Response::HTTP_BAD_REQUEST,
+            );
+        }
+
+        return null;
+    }
+
+    private function errorResponse(\Throwable $exception): JsonResponse
+    {
+        if ($exception instanceof \InvalidArgumentException) {
+            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_BAD_REQUEST);
+        }
+
+        $this->logger->error('Error al procesar PDF.', ['exception' => $exception]);
+
+        return new JsonResponse(
+            ['error' => 'No se pudo procesar el archivo. Verifica que el documento sea válido e inténtalo de nuevo.'],
+            Response::HTTP_UNPROCESSABLE_ENTITY,
         );
     }
 

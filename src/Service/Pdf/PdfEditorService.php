@@ -56,6 +56,12 @@ final readonly class PdfEditorService
             };
 
             if (null !== $imagePath && is_file($imagePath)) {
+                $finfo = new \finfo(\FILEINFO_MIME_TYPE);
+                $mime = $finfo->file($imagePath);
+                if (!in_array($mime, ['image/jpeg', 'image/png'], true)) {
+                    throw new \InvalidArgumentException('El logo de marca de agua debe ser una imagen JPG o PNG válida.');
+                }
+
                 $imgW = min(80.0, $size['width'] * 0.4);
                 $pdf->Image($imagePath, $x - ($imgW / 2), $y - ($imgW / 2), $imgW, 0);
             } elseif ('' !== trim($text)) {

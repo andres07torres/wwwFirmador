@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Herramientas PDF · FirmaTodo{% endblock %}
+{% block title %}Herramientas PDF · DocuTodo{% endblock %}
 
 {% block body %}
 <main class="ilove-workspace-shell">
@@ -38,20 +38,29 @@
                     <input id="pdf-files-add" class="sr-only-input" type="file" accept="application/pdf" multiple data-action="change->pdf-workspace#appendMergeFiles">
                 </div>
 
-                <div class="ilove-stage-topbar is-hidden" data-pdf-workspace-target="pageNav">
-                    <button type="button" class="secondary-btn" data-action="click->pdf-workspace#prevPage">←</button>
-                    <span data-pdf-workspace-target="pageIndicator">1 / 1</span>
-                    <button type="button" class="secondary-btn" data-action="click->pdf-workspace#nextPage">→</button>
-                </div>
+                <div class="ilove-canvas-split">
+                    <div class="thumbnails-grid ilove-thumbs-center" data-pdf-workspace-target="thumbnails"></div>
 
-                <div class="canvas-stage is-hidden" data-pdf-workspace-target="canvasStage">
-                    <canvas data-pdf-workspace-target="pdfCanvas"></canvas>
-                    <div class="fabric-layer">
-                        <canvas data-pdf-workspace-target="fabricCanvas"></canvas>
+                    <div class="ilove-stage-main is-hidden" data-pdf-workspace-target="stageMain">
+                        <div class="ilove-stage-topbar is-hidden" data-pdf-workspace-target="pageNav">
+                            <button type="button" class="secondary-btn" data-action="click->pdf-workspace#prevPage">←</button>
+                            <span data-pdf-workspace-target="pageIndicator">1 / 1</span>
+                            <button type="button" class="secondary-btn" data-action="click->pdf-workspace#nextPage">→</button>
+                            <span class="topbar-sep">|</span>
+                            <button type="button" class="secondary-btn" title="Alejar" data-action="click->pdf-workspace#zoomOut">−</button>
+                            <span data-pdf-workspace-target="zoomLabel">100%</span>
+                            <button type="button" class="secondary-btn" title="Acercar" data-action="click->pdf-workspace#zoomIn">+</button>
+                            <button type="button" class="secondary-btn" title="Restablecer zoom" data-action="click->pdf-workspace#zoomReset">100%</button>
+                        </div>
+
+                        <div class="canvas-stage is-hidden" data-pdf-workspace-target="canvasStage">
+                            <canvas data-pdf-workspace-target="pdfCanvas"></canvas>
+                            <div class="fabric-layer">
+                                <canvas data-pdf-workspace-target="fabricCanvas"></canvas>
+                            </div>
+                        </div>
                     </div>
                 </div>
-
-                <div class="thumbnails-grid ilove-thumbs-center" data-pdf-workspace-target="thumbnails"></div>
             </div>
 
             <aside class="ilove-sidebar">
@@ -72,7 +81,13 @@
                             <option value="pages">Separar todas las páginas (ZIP)</option>
                         </select>
                         <label for="split-range">Rango (ej. 1-3,5)</label>
-                        <input id="split-range" type="text" name="range" value="1">
+                        <div class="range-stepper">
+                            <input id="split-range" type="text" name="range" value="1" data-pdf-workspace-target="splitRangeInput">
+                            <div class="range-step-btns">
+                                <button type="button" class="range-step-btn" title="Subir página" data-action="click->pdf-workspace#stepRangeUp">▲</button>
+                                <button type="button" class="range-step-btn" title="Bajar página" data-action="click->pdf-workspace#stepRangeDown">▼</button>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="field-group is-hidden" data-tool-field="reorder">
@@ -123,6 +138,7 @@
                     </div>
 
                     <div class="field-group is-hidden" data-tool-field="edit">
+                        <p class="hint-text">Haz doble clic sobre cualquier texto existente del PDF para editarlo conservando su estilo y color, o añade trazos y textos nuevos.</p>
                         <div class="editor-toolbar">
                             <button type="button" class="secondary-btn" data-action="click->pdf-workspace#addTextObject">+ Añadir texto</button>
                             <button type="button" class="secondary-btn" data-action="click->pdf-workspace#toggleDrawMode" data-pdf-workspace-target="drawModeBtn">Trazo libre: OFF</button>
@@ -272,9 +288,11 @@
                         <label for="sign-tsa">URL TSA (opcional)</label>
                         <input id="sign-tsa" type="url" name="tsa_url" placeholder="https://tsa.ejemplo.com">
                         <label class="checkbox-row">
-                            <input type="checkbox" name="visible" value="1">
-                            Incluir firma visible en la primera página
+                            <input type="checkbox" name="visible" value="1" data-pdf-workspace-target="signVisibleCheck" data-action="change->pdf-workspace#onToggleVisibleSign">
+                            Incluir firma visible en el PDF
                         </label>
+                        <button type="button" class="secondary-btn" data-action="click->pdf-workspace#addSignatureBox">+ Colocar / mover firma en esta página</button>
+                        <p class="hint-text">Arrastra y redimensiona la caja azul sobre cualquier parte del documento.</p>
                     </div>
 
                     <p class="status-msg" data-pdf-workspace-target="status"></p>
@@ -289,6 +307,31 @@
             </aside>
         </section>
     </form>
+
+    <section class="ilove-done-stage is-hidden" data-pdf-workspace-target="doneStage">
+        <div class="ilove-done-card">
+            <div class="ilove-done-icon" aria-hidden="true">✓</div>
+            <h2>¡Tu archivo está listo!</h2>
+            <div class="ilove-done-table-wrap">
+                <table class="ilove-done-table">
+                    <thead>
+                        <tr>
+                            <th>Archivo</th>
+                            <th>Peso</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody data-pdf-workspace-target="doneTableBody">
+                    </tbody>
+                </table>
+            </div>
+            <div class="ilove-done-back">
+                <button type="button" class="secondary-btn" data-action="click->pdf-workspace#resetWorkspace">
+                    ← Procesar otro archivo
+                </button>
+            </div>
+        </div>
+    </section>
 
     <div class="ilove-zoom-modal is-hidden" data-pdf-workspace-target="zoomModal" data-action="click->pdf-workspace#closeZoom">
         <div class="ilove-zoom-dialog" onclick="event.stopPropagation()">

@@ -33,7 +33,7 @@ services:
     build:
       context: ./docker/python-worker
     ports:
-      - "8001:8000"
+      - "8010:8000"
 
   php:
     build:

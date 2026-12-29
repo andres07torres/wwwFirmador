@@ -24,6 +24,11 @@ final class CliPdfProcessor
     /** @var array<string, bool> */
     private array $binaryAvailability = [];
 
+    public function __construct(
+        private readonly ?PythonWorkerClient $workerClient = null,
+    ) {
+    }
+
     public function assertValidPdf(string $path): void
     {
         if (!is_file($path)) {
@@ -150,6 +155,12 @@ final class CliPdfProcessor
             throw new \InvalidArgumentException('Compression level must be low, recommended, or extreme.');
         }
 
+        if (!$this->hasBinary('gs') && null !== $this->workerClient) {
+            file_put_contents($outputPath, $this->workerClient->compress($inputPath, $level));
+
+            return;
+        }
+
         $this->run([
             'gs',
             '-sDEVICE=pdfwrite',
@@ -176,6 +187,12 @@ final class CliPdfProcessor
             throw new \InvalidArgumentException('At least one password is required to protect the PDF.');
         }
 
+        if (!$this->hasBinary('qpdf') && null !== $this->workerClient) {
+            file_put_contents($outputPath, $this->workerClient->protect($inputPath, $userPassword, $ownerPassword, $allowPrint, $allowCopy));
+
+            return;
+        }
+
         $owner = '' !== $ownerPassword ? $ownerPassword : $userPassword;
         $this->run([
             'qpdf',
@@ -195,6 +212,12 @@ final class CliPdfProcessor
     {
         $this->assertValidPdf($inputPath);
 
+        if (!$this->hasBinary('qpdf') && null !== $this->workerClient) {
+            file_put_contents($outputPath, $this->workerClient->unlock($inputPath, $password));
+
+            return;
+        }
+
         $args = ['qpdf'];
         if ('' !== $password) {
             $args[] = '--password='.$password;
@@ -209,6 +232,13 @@ final class CliPdfProcessor
     public function repair(string $inputPath, string $outputPath): void
     {
         $this->assertValidPdf($inputPath);
+
+        if (!$this->hasBinary('gs') && null !== $this->workerClient) {
+            file_put_contents($outputPath, $this->workerClient->repair($inputPath));
+
+            return;
+        }
+
         $this->run([
             'gs',
             '-o',
@@ -222,6 +252,9 @@ final class CliPdfProcessor
     public function toPdfA(string $inputPath, string $conformance, string $outputPath): void
     {
         $this->assertValidPdf($inputPath);
+        if (!$this->hasBinary('gs')) {
+            throw new \RuntimeException('Ghostscript (gs) es requerido para convertir a PDF/A ISO. Inicia Docker ("docker compose up -d").');
+        }
         $level = match ($conformance) {
             '1b' => '1',
             '3b' => '3',
@@ -254,6 +287,9 @@ final class CliPdfProcessor
         if (!preg_match('/^[a-z]{3}(\+[a-z]{3})*$/', $language)) {
             throw new \InvalidArgumentException('Invalid OCR language code (expected e.g. spa or spa+eng).');
         }
+        if (!$this->hasBinary('ocrmypdf')) {
+            throw new \RuntimeException('OCRmyPDF (Tesseract) no está instalado localmente. Inicia Docker ("docker compose up -d") para ejecutar OCR.');
+        }
 
         $this->run(['ocrmypdf', '-l', $language, '--skip-text', $inputPath, $outputPath]);
     }
@@ -261,6 +297,11 @@ final class CliPdfProcessor
     public function extractText(string $inputPath): string
     {
         $this->assertValidPdf($inputPath);
+
+        if (!$this->hasBinary('pdftotext') && null !== $this->workerClient) {
+            return $this->workerClient->extractText($inputPath);
+        }
+
         $process = new Process(['pdftotext', $inputPath, '-']);
         $process->setTimeout(60);
         $process->run();
@@ -286,7 +327,7 @@ final class CliPdfProcessor
         }
     }
 
-    private function hasBinary(string $binary): bool
+    public function hasBinary(string $binary): bool
     {
         if (isset($this->binaryAvailability[$binary])) {
             return $this->binaryAvailability[$binary];

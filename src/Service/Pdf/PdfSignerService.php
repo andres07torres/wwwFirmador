@@ -30,6 +30,10 @@ final readonly class PdfSignerService
         ?string $tsaUrl = null,
         bool $visible = false,
         int $page = 0,
+        ?float $nx = null,
+        ?float $ny = null,
+        ?float $nw = null,
+        ?float $nh = null,
     ): string {
         $this->cliProcessor->assertValidPdf($pdfPath);
         $documentHash = hash_file('sha256', $pdfPath);
@@ -47,6 +51,10 @@ final readonly class PdfSignerService
                 tsaUrl: $tsaUrl,
                 visible: $visible,
                 page: $page,
+                nx: $nx,
+                ny: $ny,
+                nw: $nw,
+                nh: $nh,
             );
 
             $this->recordAudit($originalFilename, $documentHash, $signerIp, 'server_p12', 'signed', $reason, $location, $tsaUrl);

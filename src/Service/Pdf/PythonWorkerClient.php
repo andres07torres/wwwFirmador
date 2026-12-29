@@ -7,6 +7,7 @@ namespace App\Service\Pdf;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Mime\Part\DataPart;
 use Symfony\Component\Mime\Part\Multipart\FormDataPart;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final readonly class PythonWorkerClient
@@ -30,6 +31,10 @@ final readonly class PythonWorkerClient
         ?string $tsaUrl = null,
         bool $visible = false,
         int $page = 0,
+        ?float $nx = null,
+        ?float $ny = null,
+        ?float $nw = null,
+        ?float $nh = null,
     ): string {
         $fields = [
             'pdf' => DataPart::fromPath($pdfPath, 'document.pdf', 'application/pdf'),
@@ -41,27 +46,41 @@ final readonly class PythonWorkerClient
             'page' => (string) $page,
         ];
 
+        if (null !== $nx && null !== $ny && null !== $nw && null !== $nh) {
+            $fields['nx'] = (string) $nx;
+            $fields['ny'] = (string) $ny;
+            $fields['nw'] = (string) $nw;
+            $fields['nh'] = (string) $nh;
+        }
+
         if (null !== $tsaUrl && '' !== $tsaUrl) {
             $fields['tsa_url'] = $tsaUrl;
         }
 
         $formData = new FormDataPart($fields);
 
-        $response = $this->httpClient->request('POST', rtrim($this->workerUrl, '/').'/sign/pades', [
-            'headers' => $formData->getPreparedHeaders()->toArray(),
-            'body' => $formData->bodyToIterable(),
-            'timeout' => 60,
-        ]);
+        try {
+            $response = $this->httpClient->request('POST', rtrim($this->workerUrl, '/').'/sign/pades', [
+                'headers' => $formData->getPreparedHeaders()->toArray(),
+                'body' => $formData->bodyToIterable(),
+                'timeout' => 15,
+            ]);
 
-        if (200 !== $response->getStatusCode()) {
+            if (200 !== $response->getStatusCode()) {
+                throw new \RuntimeException(sprintf(
+                    'Error al firmar PAdES (%d): %s',
+                    $response->getStatusCode(),
+                    $response->getContent(false),
+                ));
+            }
+
+            return $response->getContent();
+        } catch (TransportExceptionInterface $exception) {
             throw new \RuntimeException(sprintf(
-                'Python worker PAdES signing failed (%d): %s',
-                $response->getStatusCode(),
-                $response->getContent(false),
-            ));
+                'El servicio de firma PAdES no está disponible en %s. Inicia Docker ("docker compose up -d") o el worker Python.',
+                $this->workerUrl,
+            ), 0, $exception);
         }
-
-        return $response->getContent();
     }
 
     public function redact(string $pdfPath, string $redactionsJson): string
@@ -169,5 +188,117 @@ final readonly class PythonWorkerClient
         }
 
         return $response->getContent();
+    }
+
+    public function compress(string $pdfPath, string $level): string
+    {
+        return $this->postPdf('/compress', $pdfPath, ['level' => $level]);
+    }
+
+    public function repair(string $pdfPath): string
+    {
+        return $this->postPdf('/repair', $pdfPath);
+    }
+
+    public function protect(string $pdfPath, string $userPassword, string $ownerPassword, bool $allowPrint, bool $allowCopy): string
+    {
+        return $this->postPdf('/protect', $pdfPath, [
+            'user_password' => $userPassword,
+            'owner_password' => $ownerPassword,
+            'allow_print' => $allowPrint ? 'true' : 'false',
+            'allow_copy' => $allowCopy ? 'true' : 'false',
+        ]);
+    }
+
+    public function unlock(string $pdfPath, string $password): string
+    {
+        return $this->postPdf('/unlock', $pdfPath, ['password' => $password]);
+    }
+
+    public function pdfToJpgZip(string $pdfPath, int $dpi): string
+    {
+        return $this->postPdf('/pdf-to-jpg', $pdfPath, ['dpi' => (string) $dpi]);
+    }
+
+    public function extractText(string $pdfPath): string
+    {
+        $formData = new FormDataPart([
+            'pdf' => DataPart::fromPath($pdfPath, 'document.pdf', 'application/pdf'),
+        ]);
+
+        try {
+            $response = $this->httpClient->request('POST', rtrim($this->workerUrl, '/').'/extract-text', [
+                'headers' => $formData->getPreparedHeaders()->toArray(),
+                'body' => $formData->bodyToIterable(),
+                'timeout' => 60,
+            ]);
+            if (200 !== $response->getStatusCode()) {
+                throw new \RuntimeException($response->getContent(false));
+            }
+
+            return (string) ($response->toArray()['text'] ?? '');
+        } catch (TransportExceptionInterface $exception) {
+            throw new \RuntimeException(sprintf('El servicio Python no está disponible en %s.', $this->workerUrl), 0, $exception);
+        }
+    }
+
+    /**
+     * @return array{items: list<array<string, mixed>>}
+     */
+    public function inspectEditableText(string $pdfPath): array
+    {
+        $formData = new FormDataPart([
+            'pdf' => DataPart::fromPath($pdfPath, 'document.pdf', 'application/pdf'),
+        ]);
+
+        try {
+            $response = $this->httpClient->request('POST', rtrim($this->workerUrl, '/').'/edit/inspect', [
+                'headers' => $formData->getPreparedHeaders()->toArray(),
+                'body' => $formData->bodyToIterable(),
+                'timeout' => 60,
+            ]);
+            if (200 !== $response->getStatusCode()) {
+                throw new \RuntimeException($response->getContent(false));
+            }
+
+            return $response->toArray();
+        } catch (TransportExceptionInterface $exception) {
+            throw new \RuntimeException(sprintf('El servicio Python no está disponible en %s.', $this->workerUrl), 0, $exception);
+        }
+    }
+
+    public function applyEdits(string $pdfPath, string $textEditsJson, string $overlaysJson): string
+    {
+        return $this->postPdf('/edit/apply', $pdfPath, [
+            'text_edits' => $textEditsJson,
+            'overlays' => $overlaysJson,
+        ]);
+    }
+
+    /**
+     * @param array<string, string> $extraFields
+     */
+    private function postPdf(string $endpoint, string $pdfPath, array $extraFields = []): string
+    {
+        $fields = array_merge($extraFields, [
+            'pdf' => DataPart::fromPath($pdfPath, 'document.pdf', 'application/pdf'),
+        ]);
+        $formData = new FormDataPart($fields);
+
+        try {
+            $response = $this->httpClient->request('POST', rtrim($this->workerUrl, '/').$endpoint, [
+                'headers' => $formData->getPreparedHeaders()->toArray(),
+                'body' => $formData->bodyToIterable(),
+                'timeout' => 90,
+            ]);
+
+            if (200 !== $response->getStatusCode()) {
+                throw new \RuntimeException(sprintf('Error en worker (%d): %s', $response->getStatusCode(), $response->getContent(false)));
+            }
+
+            return $response->getContent();
+        } catch (TransportExceptionInterface $exception) {
+            throw new \RuntimeException(sprintf('El servicio Python no está disponible en %s. Inicia Docker o el worker Python.', $this->workerUrl), 0, $exception);
+        }
     }
 }

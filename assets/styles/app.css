@@ -588,6 +588,52 @@ body {
     font-family: inherit;
 }
 
+.field-group input[type="number"] {
+    -moz-appearance: auto;
+    appearance: auto;
+}
+
+.field-group input[type="number"]::-webkit-inner-spin-button,
+.field-group input[type="number"]::-webkit-outer-spin-button {
+    opacity: 1;
+    height: auto;
+}
+
+.range-stepper {
+    display: flex;
+    align-items: stretch;
+    gap: 0.35rem;
+}
+
+.range-stepper input {
+    flex: 1;
+    min-width: 0;
+}
+
+.range-step-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.range-step-btn {
+    flex: 1;
+    padding: 0 0.55rem;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--bg-soft);
+    color: var(--text);
+    font-size: 0.65rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.range-step-btn:hover {
+    background: #eef4ff;
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
 .hint-text {
     margin: 0;
     font-size: 0.84rem;
@@ -1452,23 +1498,114 @@ body {
     flex: 1;
     display: grid;
     grid-template-columns: 1fr 340px;
-    min-height: calc(100vh - 125px);
+    grid-template-rows: minmax(0, 1fr);
+    height: calc(100vh - 118px);
+    max-height: calc(100vh - 118px);
+    min-height: 520px;
+    overflow: hidden;
 }
 
 @media (max-width: 900px) {
     .ilove-active-stage {
         grid-template-columns: 1fr;
+        grid-template-rows: auto auto;
+        height: auto;
+        max-height: none;
+        overflow: visible;
     }
 }
 
 .ilove-canvas-area {
     position: relative;
-    padding: 2.25rem 1.5rem;
+    padding: 1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+    height: 100%;
+}
+
+.ilove-canvas-split {
+    display: flex;
+    gap: 1.25rem;
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    width: 100%;
+}
+
+.ilove-thumbs-center {
+    flex: 1;
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    padding-top: 2.25rem;
+    grid-template-columns: repeat(auto-fill, 165px);
+    justify-content: center;
+    align-content: start;
+    overflow-y: auto;
+    max-height: 100%;
+}
+
+.ilove-canvas-split:has(.ilove-stage-main:not(.is-hidden)) .ilove-thumbs-center {
+    flex: 0 0 170px;
+    width: 170px;
+    margin: 0;
+    padding-top: 2rem;
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+    height: 100%;
+    padding-right: 0.35rem;
+    align-content: start;
+}
+
+.ilove-stage-main {
+    flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: flex-start;
-    overflow: auto;
+    overflow-y: auto;
+    overflow-x: auto;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+}
+
+.ilove-stage-main .canvas-stage {
+    flex-shrink: 0;
+    overflow: visible;
+}
+
+.ilove-stage-main .ilove-stage-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: #f5f5fa;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+}
+
+.ilove-sidebar {
+    background: #fff;
+    border-left: 1px solid #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+}
+
+@media (max-width: 900px) {
+    .ilove-canvas-split {
+        flex-direction: column-reverse;
+    }
+
+    .ilove-canvas-split:has(.ilove-stage-main:not(.is-hidden)) .ilove-thumbs-center {
+        width: 100%;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        max-height: 220px;
+    }
 }
 
 .ilove-fab-wrap {
@@ -1529,14 +1666,6 @@ body {
     margin-bottom: 1rem;
     font-size: 0.9rem;
     font-weight: 600;
-}
-
-.ilove-sidebar {
-    background: #fff;
-    border-left: 1px solid #e2e8f0;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
 }
 
 .ilove-sidebar-head {
@@ -1613,6 +1742,124 @@ body {
 .ilove-action-btn:disabled {
     opacity: 0.6;
     cursor: wait;
+}
+
+.ilove-done-stage {
+    flex: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2.5rem 1.25rem 3rem;
+}
+
+.ilove-done-card {
+    background: transparent;
+    border: 0;
+    padding: 1.5rem 0;
+    text-align: center;
+    max-width: 780px;
+    width: 100%;
+}
+
+.ilove-done-table-wrap {
+    margin: 1.35rem 0;
+    overflow-x: auto;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.ilove-done-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.9rem;
+}
+
+.ilove-done-table th {
+    background: var(--bg-soft);
+    color: var(--muted);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.ilove-done-table td {
+    padding: 0.85rem 1rem;
+    color: var(--text);
+    font-weight: 500;
+    vertical-align: middle;
+}
+
+.ilove-done-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.ilove-view-btn {
+    text-decoration: none;
+    display: inline-block;
+}
+
+.ilove-table-dl-btn {
+    text-decoration: none;
+    background: #2f6bff;
+    color: #fff;
+    padding: 0.45rem 0.9rem;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+
+.ilove-table-dl-btn:hover {
+    background: #1e54d9;
+    color: #fff;
+    text-decoration: none;
+}
+
+.ilove-done-icon {
+    width: 58px;
+    height: 58px;
+    border-radius: 999px;
+    background: #12b886;
+    color: #fff;
+    font-size: 1.75rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1rem;
+}
+
+.ilove-done-card h2 {
+    margin: 0 0 0.4rem;
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: var(--text);
+}
+
+.ilove-done-card p {
+    margin: 0 0 1.5rem;
+    color: var(--muted);
+    font-size: 0.92rem;
+    word-break: break-all;
+}
+
+.ilove-download-btn {
+    text-decoration: none;
+}
+
+.ilove-download-btn:hover {
+    color: #fff;
+    text-decoration: none;
+}
+
+.ilove-done-back {
+    margin-top: 1.25rem;
 }
 
 .section-cta-center {
