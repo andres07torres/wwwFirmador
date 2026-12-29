@@ -137,14 +137,23 @@ if (!window.__firmadorNavbarBound) {
         if (appsBtn) {
             const menu = appsBtn.parentElement?.querySelector('.apps-grid-menu');
             if (menu) {
-                menu.classList.toggle('is-open');
+                const isOpen = menu.classList.toggle('is-open');
+                appsBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                if (!isOpen) {
+                    appsBtn.blur();
+                }
             }
             return;
         }
 
-        if (!event.target.closest('.apps-launcher')) {
+        if (!event.target.closest('.apps-launcher') || event.target.closest('.apps-grid-menu a')) {
             document.querySelectorAll('.apps-grid-menu.is-open').forEach(function (el) {
                 el.classList.remove('is-open');
+                const btn = el.parentElement?.querySelector('.apps-grid-btn');
+                if (btn) {
+                    btn.setAttribute('aria-expanded', 'false');
+                    btn.blur();
+                }
             });
         }
     });
