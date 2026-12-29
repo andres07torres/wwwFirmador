@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Repository\SignatureAuditRepository;
 use App\Service\Pdf\PdfSignerService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -17,7 +18,27 @@ final class InvoiceSignController extends AbstractController
 {
     public function __construct(
         private readonly PdfSignerService $signerService,
+        private readonly SignatureAuditRepository $auditRepository,
     ) {
+    }
+
+    #[Route('/audits', name: 'api_sign_audits', methods: ['GET'])]
+    public function audits(): JsonResponse
+    {
+        $items = array_map(
+            static fn ($audit): array => [
+                'id' => $audit->getId(),
+                'filename' => $audit->getOriginalFilename(),
+                'hash' => $audit->getDocumentHash(),
+                'ip' => $audit->getSignerIp(),
+                'type' => $audit->getSignerType(),
+                'status' => $audit->getStatus(),
+                'created_at' => $audit->getCreatedAt()->format(\DateTimeInterface::ATOM),
+            ],
+            $this->auditRepository->findRecent(20),
+        );
+
+        return new JsonResponse(['audits' => $items]);
     }
 
     #[Route('/pades', name: 'api_sign_pades', methods: ['POST'])]

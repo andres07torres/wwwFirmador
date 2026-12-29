@@ -173,6 +173,44 @@ final readonly class PdfEditorService
         }
     }
 
+    /**
+     * @param non-empty-list<string> $imagePaths
+     */
+    public function imagesToPdf(array $imagePaths): string
+    {
+        $pdf = new \FPDF();
+        $pdf->SetAutoPageBreak(false);
+        $pdf->SetMargins(0, 0, 0);
+
+        foreach ($imagePaths as $path) {
+            if (!is_file($path)) {
+                throw new \InvalidArgumentException(sprintf('Image file not found: %s', $path));
+            }
+            $info = @getimagesize($path);
+            if (false === $info) {
+                throw new \InvalidArgumentException('Invalid image file.');
+            }
+            [$imgW, $imgH] = $info;
+            $orientation = $imgW > $imgH ? 'L' : 'P';
+            $pdf->AddPage($orientation, 'A4');
+            $pageW = $pdf->GetPageWidth();
+            $pageH = $pdf->GetPageHeight();
+            $margin = 10.0;
+            $maxW = $pageW - ($margin * 2);
+            $maxH = $pageH - ($margin * 2);
+            $ratio = min($maxW / $imgW, $maxH / $imgH);
+            $drawW = $imgW * $ratio;
+            $drawH = $imgH * $ratio;
+            $x = ($pageW - $drawW) / 2;
+            $y = ($pageH - $drawH) / 2;
+
+            $type = \IMAGETYPE_PNG === $info[2] ? 'PNG' : 'JPG';
+            $pdf->Image($path, $x, $y, $drawW, $drawH, $type);
+        }
+
+        return (string) $pdf->Output('S');
+    }
+
     private function createFpdi(): object
     {
         $pdf = new class extends Fpdi {

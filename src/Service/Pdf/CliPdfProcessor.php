@@ -168,6 +168,72 @@ final class CliPdfProcessor
         $this->run($args);
     }
 
+    public function repair(string $inputPath, string $outputPath): void
+    {
+        $this->assertValidPdf($inputPath);
+        $this->run([
+            'gs',
+            '-o',
+            $outputPath,
+            '-sDEVICE=pdfwrite',
+            '-dPDFSETTINGS=/prepress',
+            $inputPath,
+        ]);
+    }
+
+    public function toPdfA(string $inputPath, string $conformance, string $outputPath): void
+    {
+        $this->assertValidPdf($inputPath);
+        $level = match ($conformance) {
+            '1b' => '1',
+            '3b' => '3',
+            default => '2',
+        };
+
+        $this->run([
+            'gs',
+            '-dPDFA='.$level,
+            '-dBATCH',
+            '-dNOPAUSE',
+            '-sColorConversionStrategy=RGB',
+            '-sDEVICE=pdfwrite',
+            '-dPDFACompatibilityPolicy=1',
+            '-sOutputFile='.$outputPath,
+            $inputPath,
+        ]);
+    }
+
+    public function pdfToJpg(string $inputPath, string $outputPrefix, int $dpi = 150): void
+    {
+        $this->assertValidPdf($inputPath);
+        $safeDpi = max(72, min(300, $dpi));
+        $this->run(['pdftoppm', '-jpeg', '-r', (string) $safeDpi, $inputPath, $outputPrefix]);
+    }
+
+    public function ocr(string $inputPath, string $language, string $outputPath): void
+    {
+        $this->assertValidPdf($inputPath);
+        if (!preg_match('/^[a-z]{3}(\+[a-z]{3})*$/', $language)) {
+            throw new \InvalidArgumentException('Invalid OCR language code (expected e.g. spa or spa+eng).');
+        }
+
+        $this->run(['ocrmypdf', '-l', $language, '--skip-text', $inputPath, $outputPath]);
+    }
+
+    public function extractText(string $inputPath): string
+    {
+        $this->assertValidPdf($inputPath);
+        $process = new Process(['pdftotext', $inputPath, '-']);
+        $process->setTimeout(60);
+        $process->run();
+
+        if (!$process->isSuccessful()) {
+            throw new ProcessFailedException($process);
+        }
+
+        return $process->getOutput();
+    }
+
     /**
      * @param list<string> $command
      */

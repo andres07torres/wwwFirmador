@@ -41,4 +41,13 @@ final class ToolControllerTest extends WebTestCase
             self::assertResponseStatusCodeSame(400, sprintf('Expected 400 for %s', $uri));
         }
     }
+
+    public function testPhase3EndpointsRequireValidInput(): void
+    {
+        $client = static::createClient();
+        foreach (['/api/pdf/crop', '/api/pdf/repair', '/api/pdf/pdfa', '/api/pdf/office-to-pdf', '/api/pdf/html-to-pdf', '/api/pdf/pdf-to-office', '/api/pdf/pdf-to-jpg', '/api/pdf/images-to-pdf', '/api/pdf/ocr', '/api/pdf/compare'] as $uri) {
+            $client->request('POST', $uri);
+            self::assertResponseStatusCodeSame(400, sprintf('Expected 400 for %s', $uri));
+        }
+    }
 }

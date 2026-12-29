@@ -7,19 +7,30 @@ import { PDFDocument } from 'pdf-lib';
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 const TOOL_CONFIG = {
-    merge: { title: 'Unir PDF', description: 'Combina dos o más archivos PDF en el orden seleccionado.', endpoint: '/api/pdf/merge', multi: true, outputName: 'unido.pdf' },
-    split: { title: 'Dividir PDF', description: 'Extrae un rango de páginas o separa cada página en un ZIP.', endpoint: '/api/pdf/split', multi: false, outputName: 'dividido.pdf' },
-    reorder: { title: 'Ordenar PDF', description: 'Arrastra las miniaturas en la vista previa para definir el nuevo orden.', endpoint: '/api/pdf/reorder', multi: false, outputName: 'ordenado.pdf' },
-    rotate: { title: 'Rotar PDF', description: 'Rota páginas específicas o el documento completo.', endpoint: '/api/pdf/rotate', multi: false, outputName: 'rotado.pdf' },
-    compress: { title: 'Comprimir PDF', description: 'Reduce el peso del archivo mediante Ghostscript.', endpoint: '/api/pdf/compress', multi: false, outputName: 'comprimido.pdf' },
-    edit: { title: 'Editar PDF', description: 'Añade textos y trazos sobre las páginas y estámpalos en el PDF.', endpoint: '/api/pdf/edit', multi: false, outputName: 'editado.pdf' },
-    watermark: { title: 'Marca de agua', description: 'Inserta texto o logotipo con opacidad, ángulo y posición.', endpoint: '/api/pdf/watermark', multi: false, outputName: 'marca_agua.pdf' },
-    pageNumbers: { title: 'Números de página', description: 'Añade numeración configurable en cada página.', endpoint: '/api/pdf/page-numbers', multi: false, outputName: 'numerado.pdf' },
-    forms: { title: 'Formularios PDF', description: 'Detecta campos AcroForm con pdf-lib, rellénalos o crea nuevos campos.', endpoint: '/api/pdf/forms/fill', multi: false, outputName: 'formulario.pdf' },
-    protect: { title: 'Proteger PDF', description: 'Cifra el PDF con AES-256 y restricciones de impresión o copia.', endpoint: '/api/pdf/protect', multi: false, outputName: 'protegido.pdf' },
-    unlock: { title: 'Desbloquear PDF', description: 'Elimina la contraseña de un PDF protegido.', endpoint: '/api/pdf/unlock', multi: false, outputName: 'desbloqueado.pdf' },
-    redact: { title: 'Censurar PDF', description: 'Censura real: elimina texto y gráficos bajo las áreas marcadas.', endpoint: '/api/pdf/redact', multi: false, outputName: 'censurado.pdf' },
-    sign: { title: 'Firmar PDF (PAdES)', description: 'Aplica firma digital PAdES con certificado .p12/.pfx y sellado TSA opcional.', endpoint: '/api/sign/pades', multi: false, outputName: 'firmado.pdf' },
+    merge: { title: 'Unir PDF', description: 'Combina dos o más archivos PDF en el orden seleccionado.', endpoint: '/api/pdf/merge', fileMode: 'multi', outputName: 'unido.pdf' },
+    split: { title: 'Dividir PDF', description: 'Extrae un rango de páginas o separa cada página en un ZIP.', endpoint: '/api/pdf/split', fileMode: 'single', outputName: 'dividido.pdf' },
+    reorder: { title: 'Ordenar PDF', description: 'Arrastra las miniaturas en la vista previa para definir el nuevo orden.', endpoint: '/api/pdf/reorder', fileMode: 'single', outputName: 'ordenado.pdf' },
+    rotate: { title: 'Rotar PDF', description: 'Rota páginas específicas o el documento completo.', endpoint: '/api/pdf/rotate', fileMode: 'single', outputName: 'rotado.pdf' },
+    crop: { title: 'Recortar PDF', description: 'Ajusta el CropBox de una página o de todo el documento.', endpoint: '/api/pdf/crop', fileMode: 'single', outputName: 'recortado.pdf' },
+    compress: { title: 'Comprimir PDF', description: 'Reduce el peso del archivo mediante Ghostscript.', endpoint: '/api/pdf/compress', fileMode: 'single', outputName: 'comprimido.pdf' },
+    protect: { title: 'Proteger PDF', description: 'Cifra el PDF con AES-256 y restricciones de impresión o copia.', endpoint: '/api/pdf/protect', fileMode: 'single', outputName: 'protegido.pdf' },
+    unlock: { title: 'Desbloquear PDF', description: 'Elimina la contraseña de un PDF protegido.', endpoint: '/api/pdf/unlock', fileMode: 'single', outputName: 'desbloqueado.pdf' },
+    repair: { title: 'Reparar PDF', description: 'Reconstruye tablas XREF y recupera páginas de PDFs dañados.', endpoint: '/api/pdf/repair', fileMode: 'single', outputName: 'reparado.pdf' },
+    pdfa: { title: 'PDF a PDF/A', description: 'Convierte al estándar ISO de archivo a largo plazo.', endpoint: '/api/pdf/pdfa', fileMode: 'single', outputName: 'archivo_pdfa.pdf' },
+    redact: { title: 'Censurar PDF', description: 'Censura real: elimina texto y gráficos bajo las áreas marcadas.', endpoint: '/api/pdf/redact', fileMode: 'single', outputName: 'censurado.pdf' },
+    edit: { title: 'Editar PDF', description: 'Añade textos y trazos sobre las páginas y estámpalos en el PDF.', endpoint: '/api/pdf/edit', fileMode: 'single', outputName: 'editado.pdf' },
+    watermark: { title: 'Marca de agua', description: 'Inserta texto o logotipo con opacidad, ángulo y posición.', endpoint: '/api/pdf/watermark', fileMode: 'single', outputName: 'marca_agua.pdf' },
+    pageNumbers: { title: 'Números de página', description: 'Añade numeración configurable en cada página.', endpoint: '/api/pdf/page-numbers', fileMode: 'single', outputName: 'numerado.pdf' },
+    forms: { title: 'Formularios PDF', description: 'Detecta campos AcroForm con pdf-lib, rellénalos o crea nuevos campos.', endpoint: '/api/pdf/forms/fill', fileMode: 'single', outputName: 'formulario.pdf' },
+    officeToPdf: { title: 'Office → PDF', description: 'Convierte Word, Excel o PowerPoint a PDF mediante Gotenberg.', endpoint: '/api/pdf/office-to-pdf', fileMode: 'none', outputName: 'convertido.pdf' },
+    pdfToOffice: { title: 'PDF → Office', description: 'Convierte un PDF a Word (.docx), Excel (.xlsx) o PowerPoint (.pptx).', endpoint: '/api/pdf/pdf-to-office', fileMode: 'single', outputName: 'convertido.docx' },
+    htmlToPdf: { title: 'HTML / URL → PDF', description: 'Renderiza una URL o código HTML moderno a PDF con Chromium.', endpoint: '/api/pdf/html-to-pdf', fileMode: 'none', outputName: 'web.pdf' },
+    pdfToJpg: { title: 'PDF → JPG', description: 'Convierte cada página del PDF en imágenes JPG dentro de un ZIP.', endpoint: '/api/pdf/pdf-to-jpg', fileMode: 'single', outputName: 'paginas_jpg.zip' },
+    imagesToPdf: { title: 'JPG → PDF', description: 'Empaqueta una o varias imágenes JPG/PNG en un PDF.', endpoint: '/api/pdf/images-to-pdf', fileMode: 'none', outputName: 'imagenes.pdf' },
+    scanner: { title: 'Escáner a PDF', description: 'Captura páginas desde tu cámara WebRTC y genera un PDF.', endpoint: '/api/pdf/images-to-pdf', fileMode: 'none', outputName: 'escaneado.pdf' },
+    ocr: { title: 'OCR PDF', description: 'Añade una capa de texto buscable a PDFs escaneados con Tesseract.', endpoint: '/api/pdf/ocr', fileMode: 'single', outputName: 'ocr_buscable.pdf' },
+    compare: { title: 'Comparar PDF', description: 'Compara el texto extraído entre dos versiones de un PDF.', endpoint: '/api/pdf/compare', fileMode: 'none', outputName: 'diff.json' },
+    sign: { title: 'Firmar PDF (PAdES)', description: 'Aplica firma digital PAdES con certificado .p12/.pfx y sellado TSA opcional.', endpoint: '/api/sign/pades', fileMode: 'single', outputName: 'firmado.pdf' },
 };
 
 export default class extends Controller {
@@ -41,6 +52,9 @@ export default class extends Controller {
         'drawModeBtn',
         'editorColor',
         'formsList',
+        'scannerVideo',
+        'scanCount',
+        'compareResult',
     ];
 
     connect() {
@@ -52,6 +66,8 @@ export default class extends Controller {
         this.fabric = null;
         this.pageEdits = new Map();
         this.pageRedactions = new Map();
+        this.capturedScans = [];
+        this.cameraStream = null;
     }
 
     selectTool(event) {
@@ -70,8 +86,8 @@ export default class extends Controller {
 
         this.toolTitleTarget.textContent = cfg.title;
         this.toolDescriptionTarget.textContent = cfg.description;
-        this.multiFileGroupTarget.classList.toggle('is-hidden', !cfg.multi);
-        this.singleFileGroupTarget.classList.toggle('is-hidden', cfg.multi);
+        this.multiFileGroupTarget.classList.toggle('is-hidden', cfg.fileMode !== 'multi');
+        this.singleFileGroupTarget.classList.toggle('is-hidden', cfg.fileMode !== 'single');
 
         this.element.querySelectorAll('[data-tool-field]').forEach((el) => {
             el.classList.toggle('is-hidden', el.dataset.toolField !== tool);
@@ -84,6 +100,7 @@ export default class extends Controller {
             this.renderInteractivePage(this.currentPage);
         }
 
+        this.compareResultTarget.classList.add('is-hidden');
         this.statusTarget.textContent = '';
     }
 
@@ -339,6 +356,37 @@ export default class extends Controller {
         }
     }
 
+    async startCamera() {
+        try {
+            this.cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+            this.scannerVideoTarget.srcObject = this.cameraStream;
+            this.scannerVideoTarget.classList.remove('is-hidden');
+        } catch (err) {
+            this.statusTarget.textContent = `No se pudo acceder a la cámara: ${err.message}`;
+        }
+    }
+
+    captureScan() {
+        const video = this.scannerVideoTarget;
+        if (!video.videoWidth) {
+            this.statusTarget.textContent = 'Inicia la cámara antes de capturar.';
+            return;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.filter = 'contrast(1.25) grayscale(0.2)';
+        ctx.drawImage(video, 0, 0);
+
+        canvas.toBlob((blob) => {
+            if (blob) {
+                this.capturedScans.push(new File([blob], `scan_${this.capturedScans.length + 1}.jpg`, { type: 'image/jpeg' }));
+                this.scanCountTarget.textContent = `Páginas capturadas: ${this.capturedScans.length}`;
+            }
+        }, 'image/jpeg', 0.9);
+    }
+
     syncOrderInput() {
         if (!this.hasOrderInputTarget) {
             return;
@@ -381,6 +429,19 @@ export default class extends Controller {
             formData.set('values', JSON.stringify(values));
             const rawNew = (formData.get('new_fields') || '').toString().trim();
             formData.set('new_fields', rawNew || '[]');
+        } else if (this.currentTool === 'officeToPdf') {
+            const officeFile = formData.get('office_file');
+            if (officeFile instanceof File && officeFile.size > 0) {
+                formData.set('file', officeFile);
+            }
+            formData.delete('office_file');
+        } else if (this.currentTool === 'imagesToPdf') {
+            formData.delete('files[]');
+            this.formTarget.querySelector('#img-files')?.files &&
+                [...this.formTarget.querySelector('#img-files').files].forEach((f) => formData.append('files[]', f));
+        } else if (this.currentTool === 'scanner') {
+            formData.delete('files[]');
+            this.capturedScans.forEach((f) => formData.append('files[]', f));
         }
 
         this.submitBtnTarget.disabled = true;
@@ -395,6 +456,19 @@ export default class extends Controller {
             if (!response.ok) {
                 const payload = await response.json().catch(() => ({}));
                 throw new Error(payload.error || `Error HTTP ${response.status}`);
+            }
+
+            if (this.currentTool === 'compare') {
+                const diff = await response.json();
+                this.compareResultTarget.classList.remove('is-hidden');
+                this.compareResultTarget.innerHTML = `
+                    <strong>Diferencias encontradas</strong>
+                    <p>Líneas A: ${diff.lines_a} · Líneas B: ${diff.lines_b}</p>
+                    <p>Eliminadas (${diff.removed.length}): ${diff.removed.slice(0, 5).join(' | ') || 'Ninguna'}</p>
+                    <p>Añadidas (${diff.added.length}): ${diff.added.slice(0, 5).join(' | ') || 'Ninguna'}</p>
+                `;
+                this.statusTarget.textContent = 'Comparación completada.';
+                return;
             }
 
             const blob = await response.blob();

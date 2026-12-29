@@ -6,9 +6,9 @@
 <main class="suite-shell" data-controller="pdf-workspace">
     <header class="suite-header">
         <div>
-            <span class="suite-badge">Fase 1 y 2 · Core, Edición, Seguridad y Firma PAdES</span>
+            <span class="suite-badge">Suite Completa · 28 Herramientas PDF + Firma PAdES</span>
             <h1>Suite PDF &amp; Firma Electrónica</h1>
-            <p>Organiza, edita visualmente, censura, protege, rellena formularios y firma documentos PDF con PAdES.</p>
+            <p>Organiza, edita, censura, convierte, aplica OCR, compara, escanea y firma documentos PDF con PAdES.</p>
         </div>
     </header>
 
@@ -17,14 +17,25 @@
         <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="split">Dividir PDF</button>
         <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="reorder">Ordenar PDF</button>
         <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="rotate">Rotar PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="crop">Recortar PDF</button>
         <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="compress">Comprimir PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="protect">Proteger PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="unlock">Desbloquear PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="repair">Reparar PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="pdfa">PDF a PDF/A</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="redact">Censurar PDF</button>
         <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="edit">Editar PDF</button>
         <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="watermark">Marca de agua</button>
         <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="pageNumbers">Números de página</button>
         <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="forms">Formularios PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="protect">Proteger PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="unlock">Desbloquear PDF</button>
-        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="redact">Censurar PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="officeToPdf">Office → PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="pdfToOffice">PDF → Office</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="htmlToPdf">HTML / URL → PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="pdfToJpg">PDF → JPG</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="imagesToPdf">JPG → PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="scanner">Escáner a PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="ocr">OCR PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="compare">Comparar PDF</button>
         <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="sign">Firmar PDF (PAdES)</button>
     </nav>
 
@@ -70,6 +81,19 @@
                     <input id="rotate-pages" type="text" name="pages" value="1-z">
                 </div>
 
+                <div class="field-group is-hidden" data-tool-field="crop">
+                    <label for="crop-x">Inicio X (0 - 1)</label>
+                    <input id="crop-x" type="number" name="x" value="0.05" min="0" max="0.95" step="0.05">
+                    <label for="crop-y">Inicio Y (0 - 1)</label>
+                    <input id="crop-y" type="number" name="y" value="0.05" min="0" max="0.95" step="0.05">
+                    <label for="crop-w">Ancho (0 - 1)</label>
+                    <input id="crop-w" type="number" name="width" value="0.9" min="0.05" max="1" step="0.05">
+                    <label for="crop-h">Alto (0 - 1)</label>
+                    <input id="crop-h" type="number" name="height" value="0.9" min="0.05" max="1" step="0.05">
+                    <label for="crop-page">Página (0 = todas)</label>
+                    <input id="crop-page" type="number" name="page" value="0" min="0">
+                </div>
+
                 <div class="field-group is-hidden" data-tool-field="compress">
                     <label for="compress-level">Nivel de compresión</label>
                     <select id="compress-level" name="level">
@@ -79,8 +103,17 @@
                     </select>
                 </div>
 
+                <div class="field-group is-hidden" data-tool-field="pdfa">
+                    <label for="pdfa-level">Estándar ISO PDF/A</label>
+                    <select id="pdfa-level" name="conformance">
+                        <option value="2b">PDF/A-2b (recomendado)</option>
+                        <option value="1b">PDF/A-1b</option>
+                        <option value="3b">PDF/A-3b</option>
+                    </select>
+                </div>
+
                 <div class="field-group is-hidden" data-tool-field="edit">
-                    <p class="hint-text">Usa los controles del editor visual en el panel derecho para añadir texto o trazos sobre la página seleccionada.</p>
+                    <p class="hint-text">Usa el editor visual a la derecha para añadir texto o trazos sobre la página seleccionada.</p>
                     <div class="editor-toolbar">
                         <button type="button" class="secondary-btn" data-action="click->pdf-workspace#addTextObject">+ Añadir texto</button>
                         <button type="button" class="secondary-btn" data-action="click->pdf-workspace#toggleDrawMode" data-pdf-workspace-target="drawModeBtn">Trazo libre: OFF</button>
@@ -163,6 +196,62 @@
                     </div>
                 </div>
 
+                <div class="field-group is-hidden" data-tool-field="officeToPdf">
+                    <label for="office-file">Archivo Word, Excel o PowerPoint</label>
+                    <input id="office-file" type="file" name="office_file" accept=".doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp">
+                </div>
+
+                <div class="field-group is-hidden" data-tool-field="pdfToOffice">
+                    <label for="office-target">Formato destino</label>
+                    <select id="office-target" name="target">
+                        <option value="docx">Word (.docx)</option>
+                        <option value="xlsx">Excel (.xlsx)</option>
+                        <option value="pptx">PowerPoint (.pptx)</option>
+                    </select>
+                </div>
+
+                <div class="field-group is-hidden" data-tool-field="htmlToPdf">
+                    <label for="html-url">URL pública (opcional)</label>
+                    <input id="html-url" type="url" name="url" placeholder="https://ejemplo.com">
+                    <label for="html-code">O código HTML</label>
+                    <textarea id="html-code" name="html" rows="5" placeholder="<h1>Documento HTML</h1>"></textarea>
+                </div>
+
+                <div class="field-group is-hidden" data-tool-field="pdfToJpg">
+                    <label for="jpg-dpi">Resolución (DPI)</label>
+                    <input id="jpg-dpi" type="number" name="dpi" value="150" min="72" max="300">
+                </div>
+
+                <div class="field-group is-hidden" data-tool-field="imagesToPdf">
+                    <label for="img-files">Imágenes (JPG / PNG)</label>
+                    <input id="img-files" type="file" name="image_files[]" accept="image/jpeg,image/png" multiple>
+                </div>
+
+                <div class="field-group is-hidden" data-tool-field="scanner">
+                    <div class="editor-toolbar">
+                        <button type="button" class="secondary-btn" data-action="click->pdf-workspace#startCamera">Iniciar cámara</button>
+                        <button type="button" class="secondary-btn" data-action="click->pdf-workspace#captureScan">Capturar página</button>
+                    </div>
+                    <video class="scanner-video is-hidden" data-pdf-workspace-target="scannerVideo" autoplay playsinline></video>
+                    <p class="hint-text" data-pdf-workspace-target="scanCount">Páginas capturadas: 0</p>
+                </div>
+
+                <div class="field-group is-hidden" data-tool-field="ocr">
+                    <label for="ocr-lang">Idioma OCR (Tesseract)</label>
+                    <select id="ocr-lang" name="language">
+                        <option value="spa+eng">Español + Inglés (spa+eng)</option>
+                        <option value="spa">Solo Español (spa)</option>
+                        <option value="eng">Solo Inglés (eng)</option>
+                    </select>
+                </div>
+
+                <div class="field-group is-hidden" data-tool-field="compare">
+                    <label for="compare-a">PDF Original (A)</label>
+                    <input id="compare-a" type="file" name="file_a" accept="application/pdf">
+                    <label for="compare-b">PDF Modificado (B)</label>
+                    <input id="compare-b" type="file" name="file_b" accept="application/pdf">
+                </div>
+
                 <div class="field-group is-hidden" data-tool-field="sign">
                     <label for="cert-file">Certificado (.p12 / .pfx)</label>
                     <input id="cert-file" type="file" name="certificate" accept=".p12,.pfx">
@@ -184,6 +273,7 @@
             </form>
 
             <p class="status-msg" data-pdf-workspace-target="status"></p>
+            <div class="compare-result is-hidden" data-pdf-workspace-target="compareResult"></div>
         </div>
 
         <div class="panel">

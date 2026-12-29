@@ -215,3 +215,105 @@ async def fill_forms(
         )
     finally:
         doc.close()
+
+
+@app.post("/crop")
+async def crop_pdf(
+    pdf: UploadFile = File(...),
+    x: float = Form(0.0),
+    y: float = Form(0.0),
+    width: float = Form(1.0),
+    height: float = Form(1.0),
+    page: int = Form(0),
+) -> Response:
+    pdf_bytes = await pdf.read()
+    doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+    try:
+        target_pages = [page - 1] if 1 <= page <= len(doc) else range(len(doc))
+        for idx in target_pages:
+            p = doc[idx]
+            pw, ph = p.rect.width, p.rect.height
+            x0 = max(0.0, min(1.0, x)) * pw
+            y0 = max(0.0, min(1.0, y)) * ph
+            x1 = max(x0 + 1.0, min(1.0, x + width) * pw)
+            y1 = max(y0 + 1.0, min(1.0, y + height) * ph)
+            p.set_cropbox(fitz.Rect(x0, y0, x1, y1))
+
+        out = doc.tobytes(deflate=True)
+        return Response(
+            content=out,
+            media_type="application/pdf",
+            headers={"Content-Disposition": 'attachment; filename="recortado.pdf"'},
+        )
+    finally:
+        doc.close()
+
+
+@app.post("/convert/pdf-to-office")
+async def convert_pdf_to_office(
+    pdf: UploadFile = File(...),
+    target: str = Form("docx"),
+) -> Response:
+    pdf_bytes = await pdf.read()
+    fmt = target.lower().strip()
+    if fmt not in {"docx", "xlsx", "pptx"}:
+        raise HTTPException(status_code=400, detail="Target format must be docx, xlsx, or pptx.")
+
+    with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as in_tmp:
+        in_tmp.write(pdf_bytes)
+        in_path = in_tmp.name
+
+    out_path = f"{in_path}.{fmt}"
+    try:
+        if fmt == "docx":
+            from pdf2docx import Converter
+
+            cv = Converter(in_path)
+            cv.convert(out_path)
+            cv.close()
+            mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        elif fmt == "xlsx":
+            import openpyxl
+
+            wb = openpyxl.Workbook()
+            ws = wb.active
+            ws.title = "PDF"
+            doc = fitz.open(in_path)
+            for page_idx, p in enumerate(doc, start=1):
+                ws.append([f"--- Página {page_idx} ---"])
+                for line in p.get_text("text").splitlines():
+                    if line.strip():
+                        ws.append([line])
+            doc.close()
+            wb.save(out_path)
+            mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        else:
+            from pptx import Presentation
+            from pptx.util import Inches
+
+            prs = Presentation()
+            blank_layout = prs.slide_layouts[6]
+            doc = fitz.open(in_path)
+            for p in doc:
+                pix = p.get_pixmap(dpi=150)
+                img_tmp = f"{in_path}_{p.number}.png"
+                pix.save(img_tmp)
+                slide = prs.slides.add_slide(blank_layout)
+                slide.shapes.add_picture(img_tmp, Inches(0.25), Inches(0.25), width=Inches(9.5))
+                os.remove(img_tmp)
+            doc.close()
+            prs.save(out_path)
+            mime = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+        with open(out_path, "rb") as out_f:
+            content = out_f.read()
+
+        return Response(
+            content=content,
+            media_type=mime,
+            headers={"Content-Disposition": f'attachment; filename="convertido.{fmt}"'},
+        )
+    finally:
+        for p in (in_path, out_path):
+            if os.path.exists(p):
+                os.remove(p)

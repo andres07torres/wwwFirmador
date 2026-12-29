@@ -126,4 +126,48 @@ final readonly class PythonWorkerClient
 
         return $response->getContent();
     }
+
+    public function cropPdf(string $pdfPath, float $x, float $y, float $width, float $height, int $page = 0): string
+    {
+        $formData = new FormDataPart([
+            'pdf' => DataPart::fromPath($pdfPath, 'document.pdf', 'application/pdf'),
+            'x' => (string) $x,
+            'y' => (string) $y,
+            'width' => (string) $width,
+            'height' => (string) $height,
+            'page' => (string) $page,
+        ]);
+
+        $response = $this->httpClient->request('POST', rtrim($this->workerUrl, '/').'/crop', [
+            'headers' => $formData->getPreparedHeaders()->toArray(),
+            'body' => $formData->bodyToIterable(),
+            'timeout' => 60,
+        ]);
+
+        if (200 !== $response->getStatusCode()) {
+            throw new \RuntimeException(sprintf('Python worker crop failed (%d): %s', $response->getStatusCode(), $response->getContent(false)));
+        }
+
+        return $response->getContent();
+    }
+
+    public function pdfToOffice(string $pdfPath, string $target): string
+    {
+        $formData = new FormDataPart([
+            'pdf' => DataPart::fromPath($pdfPath, 'document.pdf', 'application/pdf'),
+            'target' => $target,
+        ]);
+
+        $response = $this->httpClient->request('POST', rtrim($this->workerUrl, '/').'/convert/pdf-to-office', [
+            'headers' => $formData->getPreparedHeaders()->toArray(),
+            'body' => $formData->bodyToIterable(),
+            'timeout' => 120,
+        ]);
+
+        if (200 !== $response->getStatusCode()) {
+            throw new \RuntimeException(sprintf('Python worker conversion failed (%d): %s', $response->getStatusCode(), $response->getContent(false)));
+        }
+
+        return $response->getContent();
+    }
 }

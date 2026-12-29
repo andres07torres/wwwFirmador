@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Service\Pdf\CliPdfProcessor;
+use App\Service\Pdf\GotenbergClient;
 use App\Service\Pdf\PdfEditorService;
 use App\Service\Pdf\PythonWorkerClient;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -23,6 +24,7 @@ final class ToolController extends AbstractController
         private readonly CliPdfProcessor $cliProcessor,
         private readonly PdfEditorService $editorService,
         private readonly PythonWorkerClient $workerClient,
+        private readonly GotenbergClient $gotenbergClient,
     ) {
     }
 
@@ -349,6 +351,258 @@ final class ToolController extends AbstractController
             $bytes = $this->workerClient->fillForms($file->getPathname(), $values, $newFields);
 
             return $this->pdfBytesResponse($bytes, 'formulario.pdf');
+        } catch (\Throwable $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    #[Route('/crop', name: 'api_pdf_crop', methods: ['POST'])]
+    public function crop(Request $request): Response
+    {
+        $file = $request->files->get('file');
+        if (!$file instanceof UploadedFile) {
+            return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $x = (float) $request->request->get('x', 0.0);
+        $y = (float) $request->request->get('y', 0.0);
+        $width = (float) $request->request->get('width', 1.0);
+        $height = (float) $request->request->get('height', 1.0);
+        $page = (int) $request->request->get('page', 0);
+
+        try {
+            $this->cliProcessor->assertValidPdf($file->getPathname());
+            $bytes = $this->workerClient->cropPdf($file->getPathname(), $x, $y, $width, $height, $page);
+
+            return $this->pdfBytesResponse($bytes, 'recortado.pdf');
+        } catch (\Throwable $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    #[Route('/repair', name: 'api_pdf_repair', methods: ['POST'])]
+    public function repair(Request $request): Response
+    {
+        $file = $request->files->get('file');
+        if (!$file instanceof UploadedFile) {
+            return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $outputPath = $this->createTempPath('.pdf');
+
+        try {
+            $this->cliProcessor->repair($file->getPathname(), $outputPath);
+
+            return $this->downloadAndDelete($outputPath, 'reparado.pdf');
+        } catch (\Throwable $exception) {
+            $this->removeIfExists($outputPath);
+
+            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    #[Route('/pdfa', name: 'api_pdf_pdfa', methods: ['POST'])]
+    public function toPdfA(Request $request): Response
+    {
+        $file = $request->files->get('file');
+        if (!$file instanceof UploadedFile) {
+            return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $conformance = (string) $request->request->get('conformance', '2b');
+        $outputPath = $this->createTempPath('.pdf');
+
+        try {
+            $this->cliProcessor->toPdfA($file->getPathname(), $conformance, $outputPath);
+
+            return $this->downloadAndDelete($outputPath, 'archivo_pdfa.pdf');
+        } catch (\Throwable $exception) {
+            $this->removeIfExists($outputPath);
+
+            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    #[Route('/office-to-pdf', name: 'api_pdf_office_to_pdf', methods: ['POST'])]
+    public function officeToPdf(Request $request): Response
+    {
+        $file = $request->files->get('file');
+        if (!$file instanceof UploadedFile) {
+            return new JsonResponse(['error' => 'Debes subir un archivo Word, Excel o PowerPoint.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        try {
+            $bytes = $this->gotenbergClient->officeToPdf($file->getPathname(), $file->getClientOriginalName());
+
+            return $this->pdfBytesResponse($bytes, 'convertido.pdf');
+        } catch (\Throwable $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    #[Route('/html-to-pdf', name: 'api_pdf_html_to_pdf', methods: ['POST'])]
+    public function htmlToPdf(Request $request): Response
+    {
+        $url = trim((string) $request->request->get('url', ''));
+        $html = (string) $request->request->get('html', '');
+
+        if ('' === $url && '' === trim($html)) {
+            return new JsonResponse(['error' => 'Proporciona una URL o código HTML.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        try {
+            $bytes = '' !== $url
+                ? $this->gotenbergClient->urlToPdf($url)
+                : $this->gotenbergClient->htmlToPdf($html);
+
+            return $this->pdfBytesResponse($bytes, 'web.pdf');
+        } catch (\Throwable $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    #[Route('/pdf-to-office', name: 'api_pdf_to_office', methods: ['POST'])]
+    public function pdfToOffice(Request $request): Response
+    {
+        $file = $request->files->get('file');
+        if (!$file instanceof UploadedFile) {
+            return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $target = strtolower((string) $request->request->get('target', 'docx'));
+        $mime = match ($target) {
+            'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            default => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        };
+
+        try {
+            $this->cliProcessor->assertValidPdf($file->getPathname());
+            $bytes = $this->workerClient->pdfToOffice($file->getPathname(), $target);
+
+            return new Response(
+                $bytes,
+                Response::HTTP_OK,
+                [
+                    'Content-Type' => $mime,
+                    'Content-Disposition' => sprintf('attachment; filename="convertido.%s"', $target),
+                ],
+            );
+        } catch (\Throwable $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    #[Route('/pdf-to-jpg', name: 'api_pdf_to_jpg', methods: ['POST'])]
+    public function pdfToJpg(Request $request): Response
+    {
+        $file = $request->files->get('file');
+        if (!$file instanceof UploadedFile) {
+            return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $dpi = (int) $request->request->get('dpi', 150);
+        $workDir = sys_get_temp_dir().'/pdf_jpg_'.bin2hex(random_bytes(6));
+        mkdir($workDir, 0775, true);
+        $zipPath = $this->createTempPath('.zip');
+
+        try {
+            $this->cliProcessor->pdfToJpg($file->getPathname(), $workDir.'/page', $dpi);
+
+            $zip = new \ZipArchive();
+            if (true !== $zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE)) {
+                throw new \RuntimeException('No se pudo crear el archivo ZIP.');
+            }
+
+            $images = glob($workDir.'/page-*.jpg') ?: [];
+            sort($images, \SORT_NATURAL);
+            foreach ($images as $img) {
+                $zip->addFile($img, basename($img));
+            }
+            $zip->close();
+
+            return $this->downloadAndDelete($zipPath, 'paginas_jpg.zip');
+        } catch (\Throwable $exception) {
+            $this->removeIfExists($zipPath);
+
+            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        } finally {
+            foreach (glob($workDir.'/*') ?: [] as $tmp) {
+                @unlink($tmp);
+            }
+            @rmdir($workDir);
+        }
+    }
+
+    #[Route('/images-to-pdf', name: 'api_pdf_images_to_pdf', methods: ['POST'])]
+    public function imagesToPdf(Request $request): Response
+    {
+        /** @var list<UploadedFile> $files */
+        $files = $request->files->all('files');
+        $paths = [];
+        foreach ($files as $file) {
+            if ($file instanceof UploadedFile) {
+                $paths[] = $file->getPathname();
+            }
+        }
+
+        if ([] === $paths) {
+            return new JsonResponse(['error' => 'Debes subir al menos una imagen JPG o PNG.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        try {
+            $bytes = $this->editorService->imagesToPdf($paths);
+
+            return $this->pdfBytesResponse($bytes, 'imagenes.pdf');
+        } catch (\Throwable $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    #[Route('/ocr', name: 'api_pdf_ocr', methods: ['POST'])]
+    public function ocr(Request $request): Response
+    {
+        $file = $request->files->get('file');
+        if (!$file instanceof UploadedFile) {
+            return new JsonResponse(['error' => 'Debes subir un archivo PDF.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $language = (string) $request->request->get('language', 'spa+eng');
+        $outputPath = $this->createTempPath('.pdf');
+
+        try {
+            $this->cliProcessor->ocr($file->getPathname(), $language, $outputPath);
+
+            return $this->downloadAndDelete($outputPath, 'ocr_buscable.pdf');
+        } catch (\Throwable $exception) {
+            $this->removeIfExists($outputPath);
+
+            return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    #[Route('/compare', name: 'api_pdf_compare', methods: ['POST'])]
+    public function compare(Request $request): Response
+    {
+        $fileA = $request->files->get('file_a');
+        $fileB = $request->files->get('file_b');
+        if (!$fileA instanceof UploadedFile || !$fileB instanceof UploadedFile) {
+            return new JsonResponse(['error' => 'Se requieren dos archivos PDF para comparar.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        try {
+            $textA = preg_split('/\R/', $this->cliProcessor->extractText($fileA->getPathname())) ?: [];
+            $textB = preg_split('/\R/', $this->cliProcessor->extractText($fileB->getPathname())) ?: [];
+
+            $removed = array_values(array_diff($textA, $textB));
+            $added = array_values(array_diff($textB, $textA));
+
+            return new JsonResponse([
+                'lines_a' => count($textA),
+                'lines_b' => count($textB),
+                'removed' => array_slice(array_values(array_filter($removed, static fn (string $l): bool => '' !== trim($l))), 0, 50),
+                'added' => array_slice(array_values(array_filter($added, static fn (string $l): bool => '' !== trim($l))), 0, 50),
+            ]);
         } catch (\Throwable $exception) {
             return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }

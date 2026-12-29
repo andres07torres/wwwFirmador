@@ -4,3 +4,6 @@ python-multipart==0.0.20
 pyhanko==0.26.0
 pyhanko-certvalidator==0.26.5
 pymupdf==1.25.3
+pdf2docx==0.5.8
+openpyxl==3.1.5
+python-pptx==1.0.2

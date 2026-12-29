@@ -34,4 +34,19 @@ final class PdfEditorServiceTest extends TestCase
             @unlink($tmpFile);
         }
     }
+
+    public function testImagesToPdfCreatesValidPdf(): void
+    {
+        $pngBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+        $imgPath = tempnam(sys_get_temp_dir(), 'img_test_').'.png';
+        file_put_contents($imgPath, base64_decode($pngBase64));
+
+        try {
+            $editor = new PdfEditorService(new CliPdfProcessor());
+            $pdfBytes = $editor->imagesToPdf([$imgPath]);
+            self::assertStringStartsWith('%PDF-', $pdfBytes);
+        } finally {
+            @unlink($imgPath);
+        }
+    }
 }
