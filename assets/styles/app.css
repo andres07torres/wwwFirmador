@@ -1116,6 +1116,14 @@ body {
     color: #2f6bff;
 }
 
+.top-navbar a:focus,
+.top-navbar button:focus,
+.top-navbar a:focus-visible,
+.top-navbar button:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+
 .nav-drop-menu {
     display: none;
     position: absolute;
