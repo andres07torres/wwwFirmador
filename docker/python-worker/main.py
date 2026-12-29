@@ -1,10 +1,12 @@
 import io
+import json
 import os
 import tempfile
 from typing import Optional
 
+import fitz
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from pyhanko.pdf_utils.incremental_writer import IncrementalPdfFileWriter
 from pyhanko.sign import fields, signers, timestamps
 from pyhanko.sign.fields import SigFieldSpec
@@ -94,3 +96,122 @@ async def sign_pades(
     finally:
         if os.path.exists(cert_path):
             os.remove(cert_path)
+
+
+@app.post("/redact")
+async def redact_pdf(
+    pdf: UploadFile = File(...),
+    redactions: str = Form("[]"),
+) -> Response:
+    """
+    Applies permanent redactions using normalized (0..1) coordinates:
+    [{"page": 1, "x": 0.1, "y": 0.2, "width": 0.3, "height": 0.05}]
+    """
+    pdf_bytes = await pdf.read()
+    try:
+        items = json.loads(redactions)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid redactions JSON: {exc}") from exc
+
+    doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+    try:
+        by_page: dict[int, list[dict]] = {}
+        for item in items:
+            page_num = int(item.get("page", 1))
+            by_page.setdefault(page_num, []).append(item)
+
+        for page_num, rects in by_page.items():
+            if page_num < 1 or page_num > len(doc):
+                continue
+            page = doc[page_num - 1]
+            pw, ph = page.rect.width, page.rect.height
+            for r in rects:
+                x0 = float(r["x"]) * pw
+                y0 = float(r["y"]) * ph
+                x1 = x0 + float(r["width"]) * pw
+                y1 = y0 + float(r["height"]) * ph
+                page.add_redact_annot(fitz.Rect(x0, y0, x1, y1), fill=(0, 0, 0))
+            page.apply_redactions()
+
+        out = doc.tobytes(garbage=4, deflate=True)
+        return Response(
+            content=out,
+            media_type="application/pdf",
+            headers={"Content-Disposition": 'attachment; filename="censurado.pdf"'},
+        )
+    finally:
+        doc.close()
+
+
+@app.post("/forms/inspect")
+async def inspect_forms(pdf: UploadFile = File(...)) -> JSONResponse:
+    pdf_bytes = await pdf.read()
+    doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+    try:
+        result = []
+        for idx, page in enumerate(doc, start=1):
+            for widget in page.widgets() or []:
+                result.append({
+                    "page": idx,
+                    "name": widget.field_name,
+                    "type": widget.field_type_string,
+                    "value": widget.field_value,
+                })
+        return JSONResponse({"fields": result})
+    finally:
+        doc.close()
+
+
+@app.post("/forms/fill")
+async def fill_forms(
+    pdf: UploadFile = File(...),
+    values: str = Form("{}"),
+    new_fields: str = Form("[]"),
+) -> Response:
+    pdf_bytes = await pdf.read()
+    try:
+        field_values = json.loads(values)
+        created_fields = json.loads(new_fields)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid JSON payload: {exc}") from exc
+
+    doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+    try:
+        for page in doc:
+            for widget in page.widgets() or []:
+                if widget.field_name in field_values:
+                    val = field_values[widget.field_name]
+                    widget.field_value = bool(val) if widget.field_type == fitz.PDF_WIDGET_TYPE_CHECKBOX else str(val)
+                    widget.update()
+
+        for item in created_fields:
+            page_num = int(item.get("page", 1))
+            if page_num < 1 or page_num > len(doc):
+                continue
+            page = doc[page_num - 1]
+            pw, ph = page.rect.width, page.rect.height
+            x0 = float(item.get("x", 0.1)) * pw
+            y0 = float(item.get("y", 0.1)) * ph
+            x1 = x0 + float(item.get("width", 0.25)) * pw
+            y1 = y0 + float(item.get("height", 0.04)) * ph
+
+            widget = fitz.Widget()
+            widget.field_name = str(item.get("name", f"campo_{page_num}"))
+            widget.rect = fitz.Rect(x0, y0, x1, y1)
+            kind = str(item.get("type", "text")).lower()
+            if kind == "checkbox":
+                widget.field_type = fitz.PDF_WIDGET_TYPE_CHECKBOX
+                widget.field_value = bool(item.get("value", False))
+            else:
+                widget.field_type = fitz.PDF_WIDGET_TYPE_TEXT
+                widget.field_value = str(item.get("value", ""))
+            page.add_widget(widget)
+
+        out = doc.tobytes(deflate=True)
+        return Response(
+            content=out,
+            media_type="application/pdf",
+            headers={"Content-Disposition": 'attachment; filename="formulario.pdf"'},
+        )
+    finally:
+        doc.close()

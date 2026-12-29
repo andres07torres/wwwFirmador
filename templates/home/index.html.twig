@@ -6,9 +6,9 @@
 <main class="suite-shell" data-controller="pdf-workspace">
     <header class="suite-header">
         <div>
-            <span class="suite-badge">Fase 1 · Core PDF &amp; Firma PAdES</span>
+            <span class="suite-badge">Fase 1 y 2 · Core, Edición, Seguridad y Firma PAdES</span>
             <h1>Suite PDF &amp; Firma Electrónica</h1>
-            <p>Organiza, comprime y firma documentos PDF con certificado digital PAdES y sellado de tiempo.</p>
+            <p>Organiza, edita visualmente, censura, protege, rellena formularios y firma documentos PDF con PAdES.</p>
         </div>
     </header>
 
@@ -18,6 +18,13 @@
         <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="reorder">Ordenar PDF</button>
         <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="rotate">Rotar PDF</button>
         <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="compress">Comprimir PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="edit">Editar PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="watermark">Marca de agua</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="pageNumbers">Números de página</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="forms">Formularios PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="protect">Proteger PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="unlock">Desbloquear PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="redact">Censurar PDF</button>
         <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="sign">Firmar PDF (PAdES)</button>
     </nav>
 
@@ -72,6 +79,90 @@
                     </select>
                 </div>
 
+                <div class="field-group is-hidden" data-tool-field="edit">
+                    <p class="hint-text">Usa los controles del editor visual en el panel derecho para añadir texto o trazos sobre la página seleccionada.</p>
+                    <div class="editor-toolbar">
+                        <button type="button" class="secondary-btn" data-action="click->pdf-workspace#addTextObject">+ Añadir texto</button>
+                        <button type="button" class="secondary-btn" data-action="click->pdf-workspace#toggleDrawMode" data-pdf-workspace-target="drawModeBtn">Trazo libre: OFF</button>
+                        <input type="color" value="#b91c1c" data-pdf-workspace-target="editorColor" title="Color">
+                        <button type="button" class="secondary-btn" data-action="click->pdf-workspace#clearCanvas">Limpiar página</button>
+                    </div>
+                </div>
+
+                <div class="field-group is-hidden" data-tool-field="watermark">
+                    <label for="wm-text">Texto de marca de agua</label>
+                    <input id="wm-text" type="text" name="text" value="CONFIDENCIAL">
+                    <label for="wm-logo">O logotipo (PNG/JPG opcional)</label>
+                    <input id="wm-logo" type="file" name="logo" accept="image/png,image/jpeg">
+                    <label for="wm-opacity">Opacidad (0.05 - 1.0)</label>
+                    <input id="wm-opacity" type="number" name="opacity" value="0.25" min="0.05" max="1" step="0.05">
+                    <label for="wm-angle">Rotación (grados)</label>
+                    <input id="wm-angle" type="number" name="angle" value="45">
+                    <label for="wm-position">Posición</label>
+                    <select id="wm-position" name="position">
+                        <option value="center">Centro</option>
+                        <option value="top-left">Superior izquierda</option>
+                        <option value="top-right">Superior derecha</option>
+                        <option value="bottom-left">Inferior izquierda</option>
+                        <option value="bottom-right">Inferior derecha</option>
+                    </select>
+                    <label for="wm-pages">Páginas (all o ej. 1-3,5)</label>
+                    <input id="wm-pages" type="text" name="pages" value="all">
+                </div>
+
+                <div class="field-group is-hidden" data-tool-field="pageNumbers">
+                    <label for="pn-format">Formato ({n} y {total})</label>
+                    <input id="pn-format" type="text" name="format" value="Página {n} de {total}">
+                    <label for="pn-position">Posición</label>
+                    <select id="pn-position" name="position">
+                        <option value="bottom-center">Inferior centro</option>
+                        <option value="bottom-right">Inferior derecha</option>
+                        <option value="bottom-left">Inferior izquierda</option>
+                        <option value="top-center">Superior centro</option>
+                        <option value="top-right">Superior derecha</option>
+                        <option value="top-left">Superior izquierda</option>
+                    </select>
+                    <label for="pn-start-page">Desde página</label>
+                    <input id="pn-start-page" type="number" name="start_page" value="1" min="1">
+                    <label for="pn-start-number">Número inicial</label>
+                    <input id="pn-start-number" type="number" name="start_number" value="1" min="1">
+                </div>
+
+                <div class="field-group is-hidden" data-tool-field="forms">
+                    <button type="button" class="secondary-btn" data-action="click->pdf-workspace#inspectFormFields">Detectar campos AcroForm</button>
+                    <div class="forms-list" data-pdf-workspace-target="formsList"></div>
+                    <label for="new-fields-json">Nuevos campos JSON (opcional)</label>
+                    <textarea id="new-fields-json" name="new_fields" rows="3" placeholder='[{"page":1,"name":"firma_nombre","type":"text","x":0.1,"y":0.2,"width":0.3,"height":0.05}]'></textarea>
+                </div>
+
+                <div class="field-group is-hidden" data-tool-field="protect">
+                    <label for="protect-user-pw">Contraseña de apertura</label>
+                    <input id="protect-user-pw" type="password" name="user_password" autocomplete="new-password">
+                    <label for="protect-owner-pw">Contraseña de propietario (opcional)</label>
+                    <input id="protect-owner-pw" type="password" name="owner_password" autocomplete="new-password">
+                    <label class="checkbox-row">
+                        <input type="checkbox" name="allow_print" value="1" checked>
+                        Permitir impresión
+                    </label>
+                    <label class="checkbox-row">
+                        <input type="checkbox" name="allow_copy" value="1">
+                        Permitir copiar texto/imágenes
+                    </label>
+                </div>
+
+                <div class="field-group is-hidden" data-tool-field="unlock">
+                    <label for="unlock-pw">Contraseña actual del PDF</label>
+                    <input id="unlock-pw" type="password" name="password" autocomplete="off">
+                </div>
+
+                <div class="field-group is-hidden" data-tool-field="redact">
+                    <p class="hint-text">Dibuja rectángulos negros sobre la página en el panel derecho para censurar de forma irreversible.</p>
+                    <div class="editor-toolbar">
+                        <button type="button" class="secondary-btn" data-action="click->pdf-workspace#addRedactionBox">+ Añadir caja de censura</button>
+                        <button type="button" class="secondary-btn" data-action="click->pdf-workspace#clearCanvas">Limpiar cajas</button>
+                    </div>
+                </div>
+
                 <div class="field-group is-hidden" data-tool-field="sign">
                     <label for="cert-file">Certificado (.p12 / .pfx)</label>
                     <input id="cert-file" type="file" name="certificate" accept=".p12,.pfx">
@@ -96,8 +187,23 @@
         </div>
 
         <div class="panel">
-            <h2>Vista previa (PDF.js)</h2>
-            <p class="panel-desc">Selecciona un PDF individual para inspeccionar sus páginas. En <strong>Ordenar PDF</strong> puedes arrastrar las miniaturas.</p>
+            <div class="preview-header">
+                <h2>Vista previa &amp; Editor (PDF.js + Fabric.js)</h2>
+                <div class="page-nav is-hidden" data-pdf-workspace-target="pageNav">
+                    <button type="button" class="secondary-btn" data-action="click->pdf-workspace#prevPage">←</button>
+                    <span data-pdf-workspace-target="pageIndicator">1 / 1</span>
+                    <button type="button" class="secondary-btn" data-action="click->pdf-workspace#nextPage">→</button>
+                </div>
+            </div>
+            <p class="panel-desc">Selecciona un PDF individual para inspeccionar páginas, ordenar miniaturas, editar visualmente o marcar áreas de censura.</p>
+
+            <div class="canvas-stage is-hidden" data-pdf-workspace-target="canvasStage">
+                <canvas data-pdf-workspace-target="pdfCanvas"></canvas>
+                <div class="fabric-layer">
+                    <canvas data-pdf-workspace-target="fabricCanvas"></canvas>
+                </div>
+            </div>
+
             <div class="thumbnails-grid" data-pdf-workspace-target="thumbnails"></div>
         </div>
     </section>

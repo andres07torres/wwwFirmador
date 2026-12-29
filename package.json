@@ -13,6 +13,8 @@
         "@hotwired/stimulus": "^3.2.2",
         "@hotwired/turbo": "^8.0.23",
         "@symfony/ux-turbo": "file:vendor/symfony/ux-turbo/assets",
+        "fabric": "^7.4.0",
+        "pdf-lib": "^1.17.1",
         "pdfjs-dist": "^6.5.438"
     }
 }

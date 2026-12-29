@@ -125,6 +125,49 @@ final class CliPdfProcessor
         ]);
     }
 
+    public function protect(
+        string $inputPath,
+        string $userPassword,
+        string $ownerPassword,
+        bool $allowPrint,
+        bool $allowCopy,
+        string $outputPath,
+    ): void {
+        $this->assertValidPdf($inputPath);
+        if ('' === $userPassword && '' === $ownerPassword) {
+            throw new \InvalidArgumentException('At least one password is required to protect the PDF.');
+        }
+
+        $owner = '' !== $ownerPassword ? $ownerPassword : $userPassword;
+        $this->run([
+            'qpdf',
+            $inputPath,
+            '--encrypt',
+            $userPassword,
+            $owner,
+            '256',
+            '--print='.($allowPrint ? 'full' : 'none'),
+            '--extract='.($allowCopy ? 'y' : 'n'),
+            '--',
+            $outputPath,
+        ]);
+    }
+
+    public function unlock(string $inputPath, string $password, string $outputPath): void
+    {
+        $this->assertValidPdf($inputPath);
+
+        $args = ['qpdf'];
+        if ('' !== $password) {
+            $args[] = '--password='.$password;
+        }
+        $args[] = '--decrypt';
+        $args[] = $inputPath;
+        $args[] = $outputPath;
+
+        $this->run($args);
+    }
+
     /**
      * @param list<string> $command
      */

@@ -32,4 +32,13 @@ final class ToolControllerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(400);
     }
+
+    public function testPhase2EndpointsRequireFile(): void
+    {
+        $client = static::createClient();
+        foreach (['/api/pdf/protect', '/api/pdf/unlock', '/api/pdf/watermark', '/api/pdf/page-numbers', '/api/pdf/edit', '/api/pdf/redact', '/api/pdf/forms/fill'] as $uri) {
+            $client->request('POST', $uri);
+            self::assertResponseStatusCodeSame(400, sprintf('Expected 400 for %s', $uri));
+        }
+    }
 }

@@ -63,4 +63,67 @@ final readonly class PythonWorkerClient
 
         return $response->getContent();
     }
+
+    public function redact(string $pdfPath, string $redactionsJson): string
+    {
+        $formData = new FormDataPart([
+            'pdf' => DataPart::fromPath($pdfPath, 'document.pdf', 'application/pdf'),
+            'redactions' => $redactionsJson,
+        ]);
+
+        $response = $this->httpClient->request('POST', rtrim($this->workerUrl, '/').'/redact', [
+            'headers' => $formData->getPreparedHeaders()->toArray(),
+            'body' => $formData->bodyToIterable(),
+            'timeout' => 60,
+        ]);
+
+        if (200 !== $response->getStatusCode()) {
+            throw new \RuntimeException(sprintf('Python worker redact failed (%d): %s', $response->getStatusCode(), $response->getContent(false)));
+        }
+
+        return $response->getContent();
+    }
+
+    /**
+     * @return array{fields: list<array{page: int, name: string, type: string, value: mixed}>}
+     */
+    public function inspectForms(string $pdfPath): array
+    {
+        $formData = new FormDataPart([
+            'pdf' => DataPart::fromPath($pdfPath, 'document.pdf', 'application/pdf'),
+        ]);
+
+        $response = $this->httpClient->request('POST', rtrim($this->workerUrl, '/').'/forms/inspect', [
+            'headers' => $formData->getPreparedHeaders()->toArray(),
+            'body' => $formData->bodyToIterable(),
+            'timeout' => 30,
+        ]);
+
+        if (200 !== $response->getStatusCode()) {
+            throw new \RuntimeException(sprintf('Python worker form inspection failed (%d): %s', $response->getStatusCode(), $response->getContent(false)));
+        }
+
+        return $response->toArray();
+    }
+
+    public function fillForms(string $pdfPath, string $valuesJson, string $newFieldsJson = '[]'): string
+    {
+        $formData = new FormDataPart([
+            'pdf' => DataPart::fromPath($pdfPath, 'document.pdf', 'application/pdf'),
+            'values' => $valuesJson,
+            'new_fields' => $newFieldsJson,
+        ]);
+
+        $response = $this->httpClient->request('POST', rtrim($this->workerUrl, '/').'/forms/fill', [
+            'headers' => $formData->getPreparedHeaders()->toArray(),
+            'body' => $formData->bodyToIterable(),
+            'timeout' => 60,
+        ]);
+
+        if (200 !== $response->getStatusCode()) {
+            throw new \RuntimeException(sprintf('Python worker form fill failed (%d): %s', $response->getStatusCode(), $response->getContent(false)));
+        }
+
+        return $response->getContent();
+    }
 }
