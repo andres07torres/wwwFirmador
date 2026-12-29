@@ -1,5 +1,6 @@
 
 ###> symfony/framework-bundle ###
+/.env
 /.env.local
 /.env.local.php
 /.env.*.local
@@ -25,3 +26,8 @@
 /node_modules/
 /public/build/
 ###< pentatrion/vite-bundle ###
+
+###> python-worker ###
+__pycache__/
+*.pyc
+###< python-worker ###
