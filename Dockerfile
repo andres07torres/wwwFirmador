@@ -1,7 +1,8 @@
 FROM php:8.4-cli-alpine AS composer_builder
 
-RUN apk add --no-cache git unzip icu-dev postgresql-dev libzip-dev \
-    && docker-php-ext-install intl pdo_pgsql pgsql zip
+RUN apk add --no-cache git unzip icu-dev postgresql-dev libzip-dev freetype-dev libjpeg-turbo-dev libpng-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install intl pdo_pgsql pgsql zip gd
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
@@ -25,9 +26,10 @@ RUN npm ci && npm run build
 
 FROM php:8.4-fpm-alpine AS app_php
 
-RUN apk add --no-cache icu-libs libpq libzip \
-    && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS icu-dev postgresql-dev libzip-dev \
-    && docker-php-ext-install -j$(nproc) intl pdo_pgsql pgsql zip opcache \
+RUN apk add --no-cache icu-libs libpq libzip freetype libjpeg-turbo libpng \
+    && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS icu-dev postgresql-dev libzip-dev freetype-dev libjpeg-turbo-dev libpng-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j$(nproc) intl pdo_pgsql pgsql zip gd opcache \
     && pecl install apcu \
     && docker-php-ext-enable apcu \
     && apk del .build-deps
