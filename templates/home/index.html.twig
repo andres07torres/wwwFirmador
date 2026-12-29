@@ -1,0 +1,105 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Firmador PDF &amp; Firma Electrónica{% endblock %}
+
+{% block body %}
+<main class="suite-shell" data-controller="pdf-workspace">
+    <header class="suite-header">
+        <div>
+            <span class="suite-badge">Fase 1 · Core PDF &amp; Firma PAdES</span>
+            <h1>Suite PDF &amp; Firma Electrónica</h1>
+            <p>Organiza, comprime y firma documentos PDF con certificado digital PAdES y sellado de tiempo.</p>
+        </div>
+    </header>
+
+    <nav class="tool-tabs" aria-label="Herramientas PDF">
+        <button type="button" class="tool-tab is-active" data-action="click->pdf-workspace#selectTool" data-tool="merge">Unir PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="split">Dividir PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="reorder">Ordenar PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="rotate">Rotar PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="compress">Comprimir PDF</button>
+        <button type="button" class="tool-tab" data-action="click->pdf-workspace#selectTool" data-tool="sign">Firmar PDF (PAdES)</button>
+    </nav>
+
+    <section class="workspace-grid">
+        <div class="panel">
+            <h2 data-pdf-workspace-target="toolTitle">Unir PDF</h2>
+            <p class="panel-desc" data-pdf-workspace-target="toolDescription">Combina dos o más archivos PDF en el orden seleccionado.</p>
+
+            <form data-pdf-workspace-target="form" data-action="submit->pdf-workspace#submit">
+                <div class="field-group" data-pdf-workspace-target="multiFileGroup">
+                    <label for="pdf-files">Archivos PDF (2 o más)</label>
+                    <input id="pdf-files" type="file" name="files[]" accept="application/pdf" multiple>
+                </div>
+
+                <div class="field-group is-hidden" data-pdf-workspace-target="singleFileGroup">
+                    <label for="pdf-file">Archivo PDF</label>
+                    <input id="pdf-file" type="file" name="file" accept="application/pdf" data-action="change->pdf-workspace#previewFile">
+                </div>
+
+                <div class="field-group is-hidden" data-tool-field="split">
+                    <label for="split-mode">Modo de división</label>
+                    <select id="split-mode" name="mode">
+                        <option value="range">Extraer rango de páginas (PDF)</option>
+                        <option value="pages">Separar todas las páginas (ZIP)</option>
+                    </select>
+                    <label for="split-range">Rango (ej. 1-3,5)</label>
+                    <input id="split-range" type="text" name="range" value="1">
+                </div>
+
+                <div class="field-group is-hidden" data-tool-field="reorder">
+                    <label for="reorder-input">Orden de páginas (arrastra las miniaturas o edita)</label>
+                    <input id="reorder-input" type="text" name="order" placeholder="1,2,3" data-pdf-workspace-target="orderInput">
+                </div>
+
+                <div class="field-group is-hidden" data-tool-field="rotate">
+                    <label for="rotate-angle">Ángulo</label>
+                    <select id="rotate-angle" name="angle">
+                        <option value="90">90° horario</option>
+                        <option value="180">180°</option>
+                        <option value="270">270° (90° antihorario)</option>
+                    </select>
+                    <label for="rotate-pages">Páginas (ej. 1-z para todas)</label>
+                    <input id="rotate-pages" type="text" name="pages" value="1-z">
+                </div>
+
+                <div class="field-group is-hidden" data-tool-field="compress">
+                    <label for="compress-level">Nivel de compresión</label>
+                    <select id="compress-level" name="level">
+                        <option value="recommended">Recomendada (ebook)</option>
+                        <option value="low">Baja (alta calidad)</option>
+                        <option value="extreme">Extrema (pantalla)</option>
+                    </select>
+                </div>
+
+                <div class="field-group is-hidden" data-tool-field="sign">
+                    <label for="cert-file">Certificado (.p12 / .pfx)</label>
+                    <input id="cert-file" type="file" name="certificate" accept=".p12,.pfx">
+                    <label for="cert-pass">Contraseña del certificado</label>
+                    <input id="cert-pass" type="password" name="passphrase" autocomplete="off">
+                    <label for="sign-reason">Motivo</label>
+                    <input id="sign-reason" type="text" name="reason" value="Firma electrónica">
+                    <label for="sign-location">Ubicación</label>
+                    <input id="sign-location" type="text" name="location" placeholder="Ciudad, País">
+                    <label for="sign-tsa">URL TSA (opcional)</label>
+                    <input id="sign-tsa" type="url" name="tsa_url" placeholder="https://tsa.ejemplo.com">
+                    <label class="checkbox-row">
+                        <input type="checkbox" name="visible" value="1">
+                        Incluir firma visible en la primera página
+                    </label>
+                </div>
+
+                <button type="submit" class="primary-btn" data-pdf-workspace-target="submitBtn">Procesar documento</button>
+            </form>
+
+            <p class="status-msg" data-pdf-workspace-target="status"></p>
+        </div>
+
+        <div class="panel">
+            <h2>Vista previa (PDF.js)</h2>
+            <p class="panel-desc">Selecciona un PDF individual para inspeccionar sus páginas. En <strong>Ordenar PDF</strong> puedes arrastrar las miniaturas.</p>
+            <div class="thumbnails-grid" data-pdf-workspace-target="thumbnails"></div>
+        </div>
+    </section>
+</main>
+{% endblock %}

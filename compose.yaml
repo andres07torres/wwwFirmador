@@ -19,6 +19,48 @@ services:
       # - ./docker/db/data:/var/lib/postgresql/data:rw
 ###< doctrine/doctrine-bundle ###
 
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    ports:
+      - "3000:3000"
+
+  python-worker:
+    build:
+      context: ./docker/python-worker
+    ports:
+      - "8001:8000"
+
+  php:
+    build:
+      context: ./docker/php
+    volumes:
+      - .:/var/www/html:rw
+    environment:
+      PYTHON_WORKER_URL: http://python-worker:8000
+      GOTENBERG_URL: http://gotenberg:3000
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      python-worker:
+        condition: service_started
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/var/www/html:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - php
+
 volumes:
 ###> doctrine/doctrine-bundle ###
   database_data:

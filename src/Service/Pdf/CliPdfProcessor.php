@@ -1,0 +1,141 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Pdf;
+
+use Symfony\Component\Process\Exception\ProcessFailedException;
+use Symfony\Component\Process\Process;
+
+/**
+ * Executes PDF CLI tools (qpdf, Ghostscript) using isolated argument arrays.
+ */
+final class CliPdfProcessor
+{
+    private const array COMPRESSION_PRESETS = [
+        'low' => '/printer',
+        'recommended' => '/ebook',
+        'extreme' => '/screen',
+    ];
+
+    private const array ALLOWED_ANGLES = [90, 180, 270];
+
+    public function assertValidPdf(string $path): void
+    {
+        if (!is_file($path)) {
+            throw new \InvalidArgumentException(sprintf('PDF file not found: %s', $path));
+        }
+
+        $finfo = new \finfo(\FILEINFO_MIME_TYPE);
+        $mime = $finfo->file($path);
+        if ('application/pdf' !== $mime) {
+            throw new \InvalidArgumentException(sprintf('Invalid MIME type "%s". Expected application/pdf.', (string) $mime));
+        }
+    }
+
+    /**
+     * @param non-empty-list<string> $inputPaths
+     */
+    public function merge(array $inputPaths, string $outputPath): void
+    {
+        $args = ['qpdf', '--empty', '--pages'];
+        foreach ($inputPaths as $path) {
+            $this->assertValidPdf($path);
+            $args[] = $path;
+        }
+        $args[] = '--';
+        $args[] = $outputPath;
+
+        $this->run($args);
+    }
+
+    public function splitByRange(string $inputPath, string $pageRange, string $outputPath): void
+    {
+        $this->assertValidPdf($inputPath);
+        if (!preg_match('/^[0-9,\-z]+$/', $pageRange)) {
+            throw new \InvalidArgumentException('Invalid page range format.');
+        }
+
+        $this->run(['qpdf', $inputPath, '--pages', '.', $pageRange, '--', $outputPath]);
+    }
+
+    public function splitAllPages(string $inputPath, string $outputPattern): void
+    {
+        $this->assertValidPdf($inputPath);
+        $this->run(['qpdf', '--split-pages', $inputPath, $outputPattern]);
+    }
+
+    /**
+     * @param non-empty-list<int> $pageOrder 1-based page numbers
+     */
+    public function reorder(string $inputPath, array $pageOrder, string $outputPath): void
+    {
+        $this->assertValidPdf($inputPath);
+        $pages = array_map(
+            static function (int $page): string {
+                if ($page < 1) {
+                    throw new \InvalidArgumentException('Page numbers must be positive integers.');
+                }
+
+                return (string) $page;
+            },
+            $pageOrder,
+        );
+
+        $this->run(['qpdf', $inputPath, '--pages', '.', implode(',', $pages), '--', $outputPath]);
+    }
+
+    public function rotate(string $inputPath, int $angle, string $pages, string $outputPath): void
+    {
+        $this->assertValidPdf($inputPath);
+        if (!in_array($angle, self::ALLOWED_ANGLES, true)) {
+            throw new \InvalidArgumentException('Rotation angle must be 90, 180, or 270.');
+        }
+        if (!preg_match('/^[0-9,\-z]+$/', $pages)) {
+            throw new \InvalidArgumentException('Invalid page selection for rotation.');
+        }
+
+        $this->run([
+            'qpdf',
+            $inputPath,
+            sprintf('--rotate=+%d:%s', $angle, $pages),
+            '--',
+            $outputPath,
+        ]);
+    }
+
+    public function compress(string $inputPath, string $level, string $outputPath): void
+    {
+        $this->assertValidPdf($inputPath);
+        $preset = self::COMPRESSION_PRESETS[$level] ?? null;
+        if (null === $preset) {
+            throw new \InvalidArgumentException('Compression level must be low, recommended, or extreme.');
+        }
+
+        $this->run([
+            'gs',
+            '-sDEVICE=pdfwrite',
+            '-dCompatibilityLevel=1.4',
+            '-dPDFSETTINGS='.$preset,
+            '-dNOPAUSE',
+            '-dQUIET',
+            '-dBATCH',
+            '-sOutputFile='.$outputPath,
+            $inputPath,
+        ]);
+    }
+
+    /**
+     * @param list<string> $command
+     */
+    private function run(array $command): void
+    {
+        $process = new Process($command);
+        $process->setTimeout(120);
+        $process->run();
+
+        if (!$process->isSuccessful()) {
+            throw new ProcessFailedException($process);
+        }
+    }
+}
