@@ -1101,8 +1101,88 @@ export default class extends Controller {
             if (blob) {
                 this.capturedScans.push(new File([blob], `scan_${this.capturedScans.length + 1}.jpg`, { type: 'image/jpeg' }));
                 this.scanCountTarget.textContent = `Páginas capturadas: ${this.capturedScans.length}`;
+                this.renderImageThumbnails(this.capturedScans);
             }
         }, 'image/jpeg', 0.9);
+    }
+
+    onImagesSelected(event) {
+        const files = [...(event.target.files || [])];
+        this.renderImageThumbnails(files);
+    }
+
+    onOfficeFileSelected(event) {
+        const file = event.target.files?.[0] || null;
+        this.thumbnailsTarget.replaceChildren();
+        if (!file) {
+            return;
+        }
+
+        const ext = (file.name.split('.').pop() || 'DOC').toUpperCase();
+        const card = document.createElement('div');
+        card.className = 'thumb-card';
+
+        const preview = document.createElement('div');
+        preview.className = 'thumb-canvas-wrap';
+        const badge = document.createElement('div');
+        badge.className = 'thumb-doc-badge';
+        badge.textContent = ext;
+        preview.appendChild(badge);
+
+        const label = document.createElement('span');
+        label.textContent = file.name;
+        const sizeEl = document.createElement('span');
+        sizeEl.textContent = `${(file.size / 1024).toFixed(1)} KB`;
+
+        card.append(preview, label, sizeEl);
+        this.thumbnailsTarget.appendChild(card);
+    }
+
+    onHtmlInputChanged() {
+        const url = (this.formTarget.querySelector('#html-url')?.value || '').trim();
+        const html = (this.formTarget.querySelector('#html-code')?.value || '').trim();
+        this.thumbnailsTarget.replaceChildren();
+        if (!url && !html) {
+            return;
+        }
+
+        const card = document.createElement('div');
+        card.className = 'thumb-card';
+
+        const preview = document.createElement('div');
+        preview.className = 'thumb-canvas-wrap';
+        const badge = document.createElement('div');
+        badge.className = 'thumb-doc-badge';
+        badge.textContent = url ? 'URL' : 'HTML';
+        preview.appendChild(badge);
+
+        const label = document.createElement('span');
+        label.textContent = url || html.slice(0, 80);
+
+        card.append(preview, label);
+        this.thumbnailsTarget.appendChild(card);
+    }
+
+    renderImageThumbnails(files) {
+        this.thumbnailsTarget.replaceChildren();
+        files.forEach((file, idx) => {
+            const card = document.createElement('div');
+            card.className = 'thumb-card';
+
+            const preview = document.createElement('div');
+            preview.className = 'thumb-canvas-wrap';
+            const img = document.createElement('img');
+            img.alt = file.name;
+            img.src = URL.createObjectURL(file);
+            img.onload = () => URL.revokeObjectURL(img.src);
+            preview.appendChild(img);
+
+            const label = document.createElement('span');
+            label.textContent = `${idx + 1}. ${file.name}`;
+
+            card.append(preview, label);
+            this.thumbnailsTarget.appendChild(card);
+        });
     }
 
     syncOrderInput() {

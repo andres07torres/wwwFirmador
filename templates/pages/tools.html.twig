@@ -251,7 +251,7 @@
 
                     <div class="field-group is-hidden" data-tool-field="officeToPdf">
                         <label for="office-file">Archivo Word, Excel o PowerPoint</label>
-                        <input id="office-file" type="file" name="office_file" accept=".doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp">
+                        <input id="office-file" type="file" name="office_file" accept=".doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp" data-action="change->pdf-workspace#onOfficeFileSelected">
                     </div>
 
                     <div class="field-group is-hidden" data-tool-field="pdfToOffice">
@@ -265,9 +265,14 @@
 
                     <div class="field-group is-hidden" data-tool-field="htmlToPdf">
                         <label for="html-url">URL pública (opcional)</label>
-                        <input id="html-url" type="url" name="url" placeholder="https://ejemplo.com">
+                        <input id="html-url" type="url" name="url" placeholder="https://ejemplo.com" data-action="input->pdf-workspace#onHtmlInputChanged">
                         <label for="html-code">O código HTML</label>
-                        <textarea id="html-code" name="html" rows="5" placeholder="<h1>Documento HTML</h1>"></textarea>
+                        <textarea id="html-code" name="html" rows="5" placeholder="<h1>Documento HTML</h1>" data-action="input->pdf-workspace#onHtmlInputChanged"></textarea>
+                    </div>
+
+                    <div class="ilove-info-box is-hidden" data-tool-field="repair">
+                        <span class="ilove-info-icon" aria-hidden="true">i</span>
+                        <span>Reconstruye tablas XREF y recupera páginas de PDFs dañados automáticamente al procesar.</span>
                     </div>
 
                     <div class="field-group is-hidden" data-tool-field="pdfToJpg">
@@ -277,7 +282,7 @@
 
                     <div class="field-group is-hidden" data-tool-field="imagesToPdf">
                         <label for="img-files">Imágenes (JPG / PNG)</label>
-                        <input id="img-files" type="file" name="image_files[]" accept="image/jpeg,image/png" multiple>
+                        <input id="img-files" type="file" name="image_files[]" accept="image/jpeg,image/png" multiple data-action="change->pdf-workspace#onImagesSelected">
                     </div>
 
                     <div class="field-group is-hidden" data-tool-field="scanner">
