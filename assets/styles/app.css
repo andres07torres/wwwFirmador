@@ -695,6 +695,7 @@ body {
     margin: 0.75rem 0 0;
     font-size: 0.88rem;
     color: var(--muted);
+    overflow-wrap: anywhere;
 }
 
 .preview-header {

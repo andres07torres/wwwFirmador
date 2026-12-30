@@ -224,7 +224,11 @@ export default class extends Controller {
         this.singleFileGroupTarget.classList.toggle('is-hidden', cfg.fileMode !== 'single');
 
         this.element.querySelectorAll('[data-tool-field]').forEach((el) => {
-            el.classList.toggle('is-hidden', el.dataset.toolField !== tool);
+            const isActive = el.dataset.toolField === tool;
+            el.classList.toggle('is-hidden', !isActive);
+            el.querySelectorAll('input, select, textarea').forEach((field) => {
+                field.disabled = !isActive;
+            });
         });
 
         const showStage = (tool === 'edit' || tool === 'redact' || tool === 'sign') && this.pdfDoc !== null;
