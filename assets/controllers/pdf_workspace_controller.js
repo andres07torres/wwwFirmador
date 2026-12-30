@@ -3,7 +3,7 @@ import * as pdfjsLib from 'pdfjs-dist';
 import { Canvas, IText, PencilBrush, Rect, Textbox } from 'fabric';
 import { PDFDocument } from 'pdf-lib';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/pdf.worker.min.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/pdf.worker.min.js';
 
 const TOOL_CONFIG = {
     merge: { title: 'Unir PDF', description: 'Combina dos o más archivos PDF en el orden seleccionado.', endpoint: '/api/pdf/merge', fileMode: 'multi', outputName: 'unido.pdf' },
