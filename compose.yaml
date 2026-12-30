@@ -19,8 +19,8 @@ services:
       APP_MAINTENANCE: ${APP_MAINTENANCE:-0}
       DEFAULT_URI: ${APP_DEFAULT_URI:-https://andr3sdev7.com}
       MAILER_DSN: ${MAILER_DSN:-null://null}
-      PYTHON_WORKER_URL: ${PYTHON_WORKER_URL:-http://python-worker:8000}
-      GOTENBERG_URL: ${GOTENBERG_URL:-http://gotenberg:3000}
+      PYTHON_WORKER_URL: http://python-worker:8000
+      GOTENBERG_URL: http://gotenberg:3000
     depends_on:
       - python-worker
       - gotenberg
