@@ -909,6 +909,104 @@ body {
     font-size: 0.85rem;
 }
 
+.compare-stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.25rem;
+}
+
+.compare-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.5rem 0.85rem;
+}
+
+.compare-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.compare-legend {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.88rem;
+    color: var(--ink);
+}
+
+.compare-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    background: rgba(250, 204, 21, 0.75);
+    border: 1px solid #ca8a04;
+    flex-shrink: 0;
+}
+
+.compare-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: start;
+}
+
+.compare-pane {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.compare-pane-head {
+    padding: 0.6rem 0.9rem;
+    font-weight: 600;
+    font-size: 0.88rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.compare-canvas-wrap {
+    padding: 0.75rem;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    overflow: auto;
+    background: #f8fafc;
+    min-height: 260px;
+}
+
+.compare-canvas-wrap canvas {
+    max-width: 100%;
+    height: auto;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+    background: #fff;
+}
+
+@media (max-width: 900px) {
+    .compare-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* Workflow 4 Steps */
 .workflow-section {
     background: var(--bg-soft);

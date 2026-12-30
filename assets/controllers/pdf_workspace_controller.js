@@ -79,6 +79,13 @@ export default class extends Controller {
         'doneStage',
         'doneTableBody',
         'splitRangeInput',
+        'compareStage',
+        'compareCanvasA',
+        'compareCanvasB',
+        'comparePageIndicator',
+        'compareDiffBadge',
+        'compareLabelA',
+        'compareLabelB',
     ];
 
     connect() {
@@ -87,6 +94,9 @@ export default class extends Controller {
         this.pdfDoc = null;
         this.currentFile = null;
         this.currentPage = 1;
+        this.compareDocA = null;
+        this.compareDocB = null;
+        this.comparePage = 1;
         this.stageScale = 1.0;
         this.fabric = null;
         this.pageEdits = new Map();
@@ -230,6 +240,14 @@ export default class extends Controller {
                 field.disabled = !isActive;
             });
         });
+
+        const showCompare = tool === 'compare';
+        if (this.hasThumbnailsTarget) {
+            this.thumbnailsTarget.classList.toggle('is-hidden', showCompare);
+        }
+        if (this.hasCompareStageTarget) {
+            this.compareStageTarget.classList.toggle('is-hidden', !showCompare);
+        }
 
         const showStage = (tool === 'edit' || tool === 'redact' || tool === 'sign') && this.pdfDoc !== null;
         if (this.hasStageMainTarget) {
@@ -1177,6 +1195,7 @@ export default class extends Controller {
 
             if (this.currentTool === 'compare') {
                 const diff = await response.json();
+                await this.renderCompareView();
                 this.compareResultTarget.classList.remove('is-hidden');
                 this.compareResultTarget.replaceChildren();
 
@@ -1291,5 +1310,147 @@ export default class extends Controller {
         }
         this.statusTarget.textContent = '';
         this.applyTool(this.currentTool);
+    }
+
+    async onCompareFilesChanged() {
+        const inputA = this.formTarget.querySelector('#compare-a');
+        const inputB = this.formTarget.querySelector('#compare-b');
+        const fileA = inputA?.files?.[0] || null;
+        const fileB = inputB?.files?.[0] || null;
+
+        try {
+            this.compareDocA = fileA ? await pdfjsLib.getDocument({ data: await fileA.arrayBuffer() }).promise : null;
+            this.compareDocB = fileB ? await pdfjsLib.getDocument({ data: await fileB.arrayBuffer() }).promise : null;
+
+            if (this.hasCompareLabelATarget) {
+                this.compareLabelATarget.textContent = fileA ? `Original (A): ${fileA.name}` : 'PDF Original (A)';
+            }
+            if (this.hasCompareLabelBTarget) {
+                this.compareLabelBTarget.textContent = fileB ? `Modificado (B): ${fileB.name}` : 'PDF Modificado (B)';
+            }
+
+            this.comparePage = 1;
+            await this.renderCompareView();
+        } catch (err) {
+            this.statusTarget.textContent = `No se pudo previsualizar para comparar: ${err.message}`;
+        }
+    }
+
+    async prevComparePage() {
+        if (this.comparePage <= 1) {
+            return;
+        }
+        this.comparePage -= 1;
+        await this.renderCompareView();
+    }
+
+    async nextComparePage() {
+        const maxPages = Math.max(this.compareDocA?.numPages || 0, this.compareDocB?.numPages || 0, 1);
+        if (this.comparePage >= maxPages) {
+            return;
+        }
+        this.comparePage += 1;
+        await this.renderCompareView();
+    }
+
+    async renderCompareView() {
+        if (!this.hasCompareCanvasATarget || !this.hasCompareCanvasBTarget) {
+            return;
+        }
+
+        const maxPages = Math.max(this.compareDocA?.numPages || 0, this.compareDocB?.numPages || 0, 1);
+        if (this.comparePage > maxPages) {
+            this.comparePage = maxPages;
+        }
+
+        if (this.hasComparePageIndicatorTarget) {
+            this.comparePageIndicatorTarget.textContent = `${this.comparePage} / ${maxPages}`;
+        }
+
+        await this.renderSingleCompareCanvas(this.compareDocA, this.compareCanvasATarget, this.comparePage);
+        await this.renderSingleCompareCanvas(this.compareDocB, this.compareCanvasBTarget, this.comparePage);
+
+        if (this.compareDocA && this.compareDocB) {
+            const diffCount = this.highlightCanvasDifferences(this.compareCanvasATarget, this.compareCanvasBTarget);
+            if (this.hasCompareDiffBadgeTarget) {
+                this.compareDiffBadgeTarget.textContent = diffCount > 0
+                    ? `${diffCount} zonas diferentes resaltadas en amarillo`
+                    : 'Sin diferencias visuales en esta página';
+            }
+        } else if (this.hasCompareDiffBadgeTarget) {
+            this.compareDiffBadgeTarget.textContent = 'Selecciona ambos PDF para comparar';
+        }
+    }
+
+    async renderSingleCompareCanvas(doc, canvas, pageNum) {
+        const ctx = canvas.getContext('2d');
+        if (!doc || pageNum > doc.numPages) {
+            canvas.width = 420;
+            canvas.height = 560;
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#64748b';
+            ctx.font = '14px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(doc ? 'Sin página equivalente' : 'Sin archivo seleccionado', canvas.width / 2, canvas.height / 2);
+            return;
+        }
+
+        const page = await doc.getPage(pageNum);
+        const viewport = page.getViewport({ scale: 1.25 });
+        canvas.width = Math.floor(viewport.width);
+        canvas.height = Math.floor(viewport.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+    }
+
+    highlightCanvasDifferences(canvasA, canvasB) {
+        const ctxA = canvasA.getContext('2d');
+        const ctxB = canvasB.getContext('2d');
+        const width = Math.min(canvasA.width, canvasB.width);
+        const height = Math.min(canvasA.height, canvasB.height);
+        if (width <= 0 || height <= 0) {
+            return 0;
+        }
+
+        const dataA = ctxA.getImageData(0, 0, width, height).data;
+        const dataB = ctxB.getImageData(0, 0, width, height).data;
+        const blockSize = 10;
+        let diffBlocks = 0;
+
+        ctxA.save();
+        ctxB.save();
+        ctxA.fillStyle = 'rgba(250, 204, 21, 0.45)';
+        ctxB.fillStyle = 'rgba(250, 204, 21, 0.45)';
+
+        for (let by = 0; by < height; by += blockSize) {
+            const bh = Math.min(blockSize, height - by);
+            for (let bx = 0; bx < width; bx += blockSize) {
+                const bw = Math.min(blockSize, width - bx);
+                let changed = false;
+
+                for (let y = by; y < by + bh && !changed; y += 2) {
+                    for (let x = bx; x < bx + bw; x += 2) {
+                        const idx = (y * width + x) * 4;
+                        const delta = Math.abs(dataA[idx] - dataB[idx])
+                            + Math.abs(dataA[idx + 1] - dataB[idx + 1])
+                            + Math.abs(dataA[idx + 2] - dataB[idx + 2]);
+                        if (delta > 45) {
+                            changed = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (changed) {
+                    diffBlocks += 1;
+                    ctxA.fillRect(bx, by, bw, bh);
+                    ctxB.fillRect(bx, by, bw, bh);
+                }
+            }
+        }
+
+        ctxA.restore();
+        ctxB.restore();
+        return diffBlocks;
     }
 }

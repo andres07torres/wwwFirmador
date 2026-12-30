@@ -41,6 +41,35 @@
                 <div class="ilove-canvas-split">
                     <div class="thumbnails-grid ilove-thumbs-center" data-pdf-workspace-target="thumbnails"></div>
 
+                    <div class="compare-stage is-hidden" data-pdf-workspace-target="compareStage">
+                        <div class="compare-topbar">
+                            <div class="compare-nav">
+                                <button type="button" class="secondary-btn" data-action="click->pdf-workspace#prevComparePage">←</button>
+                                <span data-pdf-workspace-target="comparePageIndicator">1 / 1</span>
+                                <button type="button" class="secondary-btn" data-action="click->pdf-workspace#nextComparePage">→</button>
+                            </div>
+                            <div class="compare-legend">
+                                <span class="compare-swatch" aria-hidden="true"></span>
+                                <span data-pdf-workspace-target="compareDiffBadge">Selecciona ambos PDF para comparar</span>
+                            </div>
+                        </div>
+
+                        <div class="compare-grid">
+                            <div class="compare-pane">
+                                <div class="compare-pane-head" data-pdf-workspace-target="compareLabelA">PDF Original (A)</div>
+                                <div class="compare-canvas-wrap">
+                                    <canvas data-pdf-workspace-target="compareCanvasA"></canvas>
+                                </div>
+                            </div>
+                            <div class="compare-pane">
+                                <div class="compare-pane-head" data-pdf-workspace-target="compareLabelB">PDF Modificado (B)</div>
+                                <div class="compare-canvas-wrap">
+                                    <canvas data-pdf-workspace-target="compareCanvasB"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="ilove-stage-main is-hidden" data-pdf-workspace-target="stageMain">
                         <div class="ilove-stage-topbar is-hidden" data-pdf-workspace-target="pageNav">
                             <button type="button" class="secondary-btn" data-action="click->pdf-workspace#prevPage">←</button>
@@ -271,9 +300,9 @@
 
                     <div class="field-group is-hidden" data-tool-field="compare">
                         <label for="compare-a">PDF Original (A)</label>
-                        <input id="compare-a" type="file" name="file_a" accept="application/pdf">
+                        <input id="compare-a" type="file" name="file_a" accept="application/pdf" data-action="change->pdf-workspace#onCompareFilesChanged">
                         <label for="compare-b">PDF Modificado (B)</label>
-                        <input id="compare-b" type="file" name="file_b" accept="application/pdf">
+                        <input id="compare-b" type="file" name="file_b" accept="application/pdf" data-action="change->pdf-workspace#onCompareFilesChanged">
                     </div>
 
                     <div class="field-group is-hidden" data-tool-field="sign">
