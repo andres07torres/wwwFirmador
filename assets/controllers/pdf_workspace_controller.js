@@ -94,6 +94,7 @@ export default class extends Controller {
         this.pdfDoc = null;
         this.currentFile = null;
         this.currentPage = 1;
+        this.imageItems = [];
         this.compareDocA = null;
         this.compareDocB = null;
         this.comparePage = 1;
@@ -448,6 +449,20 @@ export default class extends Controller {
             canvas.width = viewport.width;
             canvas.height = viewport.height;
             await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+            this.zoomModalTarget.classList.remove('is-hidden');
+        } catch {
+            // Ignore preview errors
+        }
+    }
+
+    async openZoomImage(file, rotation = 0) {
+        if (!this.hasZoomModalTarget || !this.hasZoomCanvasTarget) {
+            return;
+        }
+        try {
+            const img = await this.loadImageFromFile(file);
+            const canvas = this.zoomCanvasTarget;
+            this.drawRotatedImage(canvas, img, rotation, 900, 720);
             this.zoomModalTarget.classList.remove('is-hidden');
         } catch {
             // Ignore preview errors
@@ -1163,25 +1178,139 @@ export default class extends Controller {
         this.thumbnailsTarget.appendChild(card);
     }
 
+    loadImageFromFile(file) {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            const url = URL.createObjectURL(file);
+            img.onload = () => {
+                URL.revokeObjectURL(url);
+                resolve(img);
+            };
+            img.onerror = (err) => {
+                URL.revokeObjectURL(url);
+                reject(err);
+            };
+            img.src = url;
+        });
+    }
+
+    drawRotatedImage(canvas, img, rotation, maxW, maxH) {
+        const rad = (rotation * Math.PI) / 180;
+        const swap = rotation === 90 || rotation === 270;
+        const srcW = swap ? img.naturalHeight : img.naturalWidth;
+        const srcH = swap ? img.naturalWidth : img.naturalHeight;
+        const scale = Math.min(maxW / srcW, maxH / srcH, 1);
+
+        canvas.width = Math.max(1, Math.round(srcW * scale));
+        canvas.height = Math.max(1, Math.round(srcH * scale));
+
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.save();
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate(rad);
+        ctx.drawImage(
+            img,
+            (-img.naturalWidth * scale) / 2,
+            (-img.naturalHeight * scale) / 2,
+            img.naturalWidth * scale,
+            img.naturalHeight * scale,
+        );
+        ctx.restore();
+    }
+
+    async exportRotatedImageFile(item) {
+        if (!item.rotation) {
+            return item.file;
+        }
+        const img = await this.loadImageFromFile(item.file);
+        const canvas = document.createElement('canvas');
+        this.drawRotatedImage(canvas, img, item.rotation, img.naturalWidth + img.naturalHeight, img.naturalWidth + img.naturalHeight);
+        const mime = item.file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, mime, 0.92));
+        return blob ? new File([blob], item.file.name, { type: mime }) : item.file;
+    }
+
     renderImageThumbnails(files) {
+        if (files) {
+            this.imageItems = files.map((file) => ({ file, rotation: 0 }));
+        }
+        const items = this.imageItems;
         this.thumbnailsTarget.replaceChildren();
-        files.forEach((file, idx) => {
+
+        items.forEach((item, idx) => {
             const card = document.createElement('div');
             card.className = 'thumb-card';
+            card.dataset.index = String(idx);
 
-            const preview = document.createElement('div');
-            preview.className = 'thumb-canvas-wrap';
-            const img = document.createElement('img');
-            img.alt = file.name;
-            img.src = URL.createObjectURL(file);
-            img.onload = () => URL.revokeObjectURL(img.src);
-            preview.appendChild(img);
+            const tooltip = document.createElement('div');
+            tooltip.className = 'thumb-tooltip';
+            tooltip.textContent = `${(item.file.size / 1024).toFixed(2)} KB`;
+            card.appendChild(tooltip);
+
+            const actions = document.createElement('div');
+            actions.className = 'thumb-actions';
+
+            const zoomBtn = document.createElement('button');
+            zoomBtn.type = 'button';
+            zoomBtn.className = 'thumb-action-btn';
+            zoomBtn.title = 'Ampliar vista previa';
+            zoomBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
+            zoomBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.openZoomImage(item.file, item.rotation);
+            });
+
+            const rotateBtn = document.createElement('button');
+            rotateBtn.type = 'button';
+            rotateBtn.className = 'thumb-action-btn';
+            rotateBtn.title = 'Rotar 90°';
+            rotateBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>';
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'thumb-action-btn';
+            removeBtn.title = 'Quitar imagen';
+            removeBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+            removeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.imageItems.splice(idx, 1);
+                if (this.currentTool === 'scanner') {
+                    this.capturedScans = this.imageItems.map((entry) => entry.file);
+                    this.scanCountTarget.textContent = `Páginas capturadas: ${this.capturedScans.length}`;
+                }
+                this.renderImageThumbnails();
+            });
+
+            actions.append(zoomBtn, rotateBtn, removeBtn);
+            card.appendChild(actions);
+
+            const previewBox = document.createElement('div');
+            previewBox.className = 'thumb-preview-box';
+            const canvas = document.createElement('canvas');
+            previewBox.appendChild(canvas);
+
+            const renderImg = async () => {
+                try {
+                    const img = await this.loadImageFromFile(item.file);
+                    this.drawRotatedImage(canvas, img, item.rotation, 130, 165);
+                } catch {
+                    // Ignore broken image preview
+                }
+            };
+
+            rotateBtn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                item.rotation = (item.rotation + 90) % 360;
+                await renderImg();
+            });
 
             const label = document.createElement('span');
-            label.textContent = `${idx + 1}. ${file.name}`;
+            label.textContent = `${idx + 1}. ${item.file.name}`;
 
-            card.append(preview, label);
+            card.append(previewBox, label);
             this.thumbnailsTarget.appendChild(card);
+            renderImg();
         });
     }
 
@@ -1252,11 +1381,20 @@ export default class extends Controller {
             formData.delete('office_file');
         } else if (this.currentTool === 'imagesToPdf') {
             formData.delete('files[]');
-            this.formTarget.querySelector('#img-files')?.files &&
-                [...this.formTarget.querySelector('#img-files').files].forEach((f) => formData.append('files[]', f));
+            const items = this.imageItems.length > 0
+                ? this.imageItems
+                : [...(this.formTarget.querySelector('#img-files')?.files || [])].map((file) => ({ file, rotation: 0 }));
+            for (const item of items) {
+                formData.append('files[]', await this.exportRotatedImageFile(item));
+            }
         } else if (this.currentTool === 'scanner') {
             formData.delete('files[]');
-            this.capturedScans.forEach((f) => formData.append('files[]', f));
+            const items = this.imageItems.length > 0
+                ? this.imageItems
+                : this.capturedScans.map((file) => ({ file, rotation: 0 }));
+            for (const item of items) {
+                formData.append('files[]', await this.exportRotatedImageFile(item));
+            }
         }
 
         this.submitBtnTarget.disabled = true;
