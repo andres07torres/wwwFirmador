@@ -24,15 +24,27 @@ COPY assets ./assets
 
 RUN npm ci && npm run build
 
-FROM php:8.4-fpm-alpine AS app_php
+FROM php:8.4-fpm-bookworm AS app_php
 
-RUN apk add --no-cache icu-libs libpq libzip freetype libjpeg-turbo libpng \
-    && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS icu-dev postgresql-dev libzip-dev freetype-dev libjpeg-turbo-dev libpng-dev \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libicu-dev \
+    libpq-dev \
+    libzip-dev \
+    libfreetype6-dev \
+    libjpeg62-turbo-dev \
+    libpng-dev \
+    qpdf \
+    ghostscript \
+    poppler-utils \
+    ocrmypdf \
+    tesseract-ocr \
+    tesseract-ocr-spa \
+    tesseract-ocr-eng \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j$(nproc) intl pdo_pgsql pgsql zip gd opcache \
     && pecl install apcu \
     && docker-php-ext-enable apcu \
-    && apk del .build-deps
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /var/www/html
 
